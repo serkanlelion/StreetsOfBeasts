@@ -36,10 +36,10 @@ button.primary{color:#100b28;background:#ffcd35}
  <button data-key="KeyJ" id="strikeTouch"><svg viewBox="0 0 32 32"><path d="M7 25 6 19Q1 15 4 11L7 12V6Q9 2 12 6Q14 1 17 5Q21 2 22 7Q28 4 27 12L26 19 22 25Z M8 28H22M12 6V12M17 5V11M22 7V12M7 12 15 14 14 18H9"/></svg>Frappe</button>
  <button data-key="Space" id="jumpTouch"><svg viewBox="0 0 32 32"><path d="M5 17 16 6 27 17M16 7V26M6 26H9M23 26H26"/></svg>Saut</button>
  <button data-key="KeyK" id="dashTouch"><svg viewBox="0 0 32 32"><path d="m6 7 9 9-9 9m11-18 9 9-9 9"/></svg>Esquive</button>
- <button data-key="KeyL" id="itemTouch"><svg viewBox="0 0 32 32"><path d="m5 10 11-6 11 6v12l-11 6-11-6Zm0 0 11 6 11-6M16 16V28"/></svg>Objet</button>
+ <button data-key="KeyL" id="itemTouch"><svg viewBox="0 0 32 32"><path d="m5 10 11-6 11 6v12l-11 6-11-6Zm0 0 11 6 11-6M16 16V28"/></svg>Saisir</button>
  <button data-key="KeyI" id="furyTouch"><svg viewBox="0 0 32 32"><path d="M18 3 6 19H15L12 29 26 12H17Z" fill="currentColor"/></svg>Furie</button>
 </div>
-<div id="rotate" hidden><span>↻</span><strong>Tourne ton appareil</strong>San Barlo se joue en paysage.<button data-landscape>Mode paysage</button><p>Même si la rotation automatique est désactivée.</p></div>
+<div id="rotate" hidden><span>↻</span><strong>Tourne ton appareil</strong>San Barlo se joue en paysage.<button data-landscape>Mode paysage</button></div>
 <dialog id="settings" aria-labelledby="settingTitle">
  <header><h1 id="settingTitle">Réglages</h1><button id="leaveSettings">Retour</button></header>
  <h2>Son</h2>
@@ -78,7 +78,7 @@ button.primary{color:#100b28;background:#ffcd35}
  <header><h1 id="phoneTitle">Manettes téléphone</h1><button id="phoneClose">Retour</button></header>
  <p id="phoneMessage" role="status"></p>
  <div id="phonePair" hidden>
-  <div class="phonePairCode"><img src="art/phone-qr.png" alt="QR code de la page manette"><div><small>CODE DE L’ÉCRAN</small><strong id="phoneCode">----</strong><a id="phoneJoinLink" target="_blank" rel="noopener">Ouvrir la page manette</a></div></div>
+  <div class="phonePairCode qrSeats"><figure><img id="phoneQR1" src="art/phone-qr.png" alt="QR Joueur 1"><figcaption>JOUEUR 1</figcaption></figure><div><small>CODE DE L’ÉCRAN</small><strong id="phoneCode">----</strong><a id="phoneJoinLink" target="_blank" rel="noopener">Lien manette</a></div><figure><img id="phoneQR2" src="art/phone-qr.png" alt="QR Joueur 2"><figcaption>JOUEUR 2</figcaption></figure></div>
   <div class="phoneSlot"><b>JOUEUR 1</b><span id="padSlotStatus1">Disponible</span><button id="padApprove1" hidden class="primary">Accepter</button><button id="padReject1" hidden>Refuser</button><button id="padRemove1" hidden>Déconnecter</button></div>
   <div class="phoneSlot"><b>JOUEUR 2</b><span id="padSlotStatus2">Disponible</span><button id="padApprove2" hidden class="primary">Accepter</button><button id="padReject2" hidden>Refuser</button><button id="padRemove2" hidden>Déconnecter</button></div>
   <button id="phonePlay" class="primary" disabled>Jouer ▶</button> <button id="phoneEnd" hidden>Fermer le salon</button>
@@ -115,6 +115,6 @@ button.primary{color:#100b28;background:#ffcd35}
 <script src="js/snapshots.js"></script>
 <script src="js/signaling.js"></script>
 <script src="js/online.js"></script>
-<script src="js/phone-link.js"></script><script src="js/phone-host.js"></script>
+<script src="js/phone-link.js"></script><script src="js/qrcode.js"></script><script src="js/tv.js"></script><script src="js/phone-host.js"></script>
 <script src="js/main.js"></script>
 </body></html>

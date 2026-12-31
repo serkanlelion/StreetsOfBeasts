@@ -49,12 +49,38 @@ function interruptTouch(){
  if(game.mode==='play')pause();
  if(readingScene(game)){if(online.guest)online.request('pause');else game.filmHeld=true}
 }
+function portraitBlocked(){return mobileUI&&innerWidth<innerHeight&&!sobLandscape.active()}
+let portraitHeld=false,refreshStart=null;
+function holdPortraitAudio(){
+ ++soundtrack.attempt;player.pause();demo.pause();finalBrass.hold();
+ if(sound.ctx?.state==='running')sound.ctx.suspend().catch(()=>{});
+}
 function adaptPhone(){
  document.body.classList.toggle('phone',mobileUI);
- turnPhone.hidden=!mobileUI||innerWidth>=innerHeight||sobLandscape.active();
+ const blocked=portraitBlocked();
+ turnPhone.hidden=!blocked;
+ document.documentElement.classList.toggle('portrait-blocked',blocked);
+ byId('stage').inert=blocked;touchDeck.inert=blocked;
  cancelTouches();
- if(!turnPhone.hidden)interruptTouch();
+ if(blocked){
+  if(ready){
+   keys.clear();interruptTouch();holdPortraitAudio();
+   if(settings.open)settings.close();if(musicDialog.open)musicDialog.close();
+  }
+  touchDeck.hidden=true;
+ }else if(portraitHeld&&ready){sound.init();allowMusic()}
+ portraitHeld=blocked;
 }
+turnPhone.addEventListener('touchstart',e=>{
+ if(portraitBlocked()&&e.touches.length===1){const t=e.touches[0];refreshStart=[t.clientX,t.clientY]}
+},{passive:true});
+turnPhone.addEventListener('touchend',e=>{
+ if(!refreshStart)return;
+ const [x,y]=refreshStart;refreshStart=null;const t=e.changedTouches[0];
+ if(portraitBlocked()&&t&&t.clientY-y>115&&Math.abs(t.clientX-x)<80)location.reload();
+},{passive:true});
+turnPhone.addEventListener('touchcancel',()=>{refreshStart=null},{passive:true});
+addEventListener('sob-fullscreen-exit',()=>{if(mobileUI&&ready)interruptTouch()});
 addEventListener('pointerdown',e=>{
  if(!mobileUI&&e.pointerType==='touch'){mobileUI=true;adaptPhone()}
 },true);

@@ -35,7 +35,14 @@ const sobLandscape=(()=>{
  function point(e,r,w,h){return root.classList.contains('forced-landscape')?[(e.clientY-r.top)*w/r.height,(r.right-e.clientX)*h/r.width]:[(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height]}
  buttons().forEach(b=>b.onclick=toggle);
  addEventListener('resize',update);
- document.addEventListener('fullscreenchange',update);
+ document.addEventListener('fullscreenchange',()=>{
+  if(ownedFull&&!document.fullscreenElement){
+   ownedFull=false;wanted=false;save();
+   try{screen.orientation?.unlock?.()}catch{}
+   dispatchEvent(new Event('sob-fullscreen-exit'));
+  }
+  update();
+ });
  update();
  return {toggle,delta,point,active:()=>root.classList.contains('forced-landscape')};
 })();

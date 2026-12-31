@@ -32,7 +32,7 @@ const soundtrack={
   const status=blocked=>{
    if(id!==this.attempt)return;
    this.blocked=blocked;
-   if(!blocked&&game.mode==='start')beginIntro();
+   if(!blocked&&game.mode==='start'&&!portraitBlocked()&&!phoneLobby.open)beginIntro();if(portraitBlocked())player.pause();
   };
   player.play().then(()=>status(false),e=>{
    if(e.name==='NotAllowedError')status(true);
@@ -70,12 +70,13 @@ const soundtrack={
 };
 function allowMusic(){
  soundtrack.active=true;
- if(musicDialog.open||!ready)return;
+ if(musicDialog.open||!ready||portraitBlocked()||game.mode==='start'&&phoneLobby.open)return;
  if(soundtrack.scene!==cue(game)||finalBrass.phase)soundtrack.update(game);
  else if(player.paused&&!player.ended)soundtrack.play();
 }
 for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,()=>{
- if(ready&&sound.ctx?.state==='suspended')sound.init();
+ if(!ready||portraitBlocked())return;
+ if(sound.ctx?.state==='suspended')sound.init();
  allowMusic();
 },{capture:true});
 slider.oninput=()=>{

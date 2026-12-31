@@ -89,3 +89,7 @@
 .forced-landscape .phone dialog:is(#settings,#music){max-height:calc(96vw - var(--top) - var(--bottom));max-width:94dvh}
 .forced-landscape .phone #mix{grid-template-columns:1fr 1fr auto}
 .forced-landscape .phone #binds{grid-template-columns:1fr 1fr}
+
+/* Keep pull-to-refresh available on the vertical holding screen. */
+html.portrait-blocked,html.portrait-blocked body.phone{overscroll-behavior-y:auto;touch-action:pan-y;overflow-y:auto}
+html.portrait-blocked #rotate{touch-action:pan-y;overscroll-behavior-y:auto}

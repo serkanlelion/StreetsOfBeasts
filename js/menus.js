@@ -78,7 +78,7 @@ function syncMenu(g,pad){
  const home=row=>add(row,'home','Menu principal',()=>action('KeyT'));
  const options=row=>add(row,'options','Réglages',openSettings);
  const music=row=>add(row,'tracks','Bande originale',openMusic);
- if(g.mode==='intro'||readingScene(g)){
+ if(g.mode==='start'){if(phoneAvailable)add(nav,'tvMode','Mode TV',startTV,'menu')}else if(g.mode==='intro'||readingScene(g)){
   if(readingScene(g))add(nav,'readFilm',(pad?padLabel('pause'):'P')+'   •   '+(g.filmHeld?'Reprendre ▶':'Pause Ⅱ'),pause,'skip');
   add(nav,'skip',(pad?padLabel('ok'):'Entrée')+'   •   Passer ▶',skipFilm,'skip');
  }else if(g.mode==='title'){

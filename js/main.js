@@ -4,6 +4,7 @@ const net=typeof online==='undefined'?null:online;
 const touch=typeof touchInput==='undefined'?null:touchInput;
 try{game.backfist=localStorage.getItem('streetsOfBeasts-revers')==='1'}catch{}
 function beginIntro(){
+ if(portraitBlocked())return;
  if(game.mode!=='start'&&game.mode!=='title')return;
  sound.init();
  keys.clear();game.mode='intro';game.time=0;
@@ -32,7 +33,7 @@ function duo(){
 }
 function homeScreen(){
  if(net?.active){net.leave();return}
- Object.assign(game,new Game());keys.clear();lastMenu='';
+ Object.assign(game,new Game());if(phoneHost.active){game.duo=phoneHost.healthy(1);if(game.duo&&game.p2===game.pick)choose('p2',1)}keys.clear();lastMenu='';
 }
 let ready=false,usingPad=false;
 function pause(){
@@ -44,7 +45,7 @@ function pause(){
  if(game.partner)for(const k of ['buffer','evade','jump','use','rear','ultimate'])game.partner[k]=0;
 }
 function confirmPlay(){
- if(!ready)return;
+ if(!ready||portraitBlocked())return;
  if(net?.guest){
   if(readingScene(game))skipFilm();
   else if(game.mode==='pause')pause();
@@ -56,7 +57,7 @@ function confirmPlay(){
  if(game.mode==='start')beginIntro();
  else if(game.mode==='pause')pause();
  else if(game.mode==='title'){game.mode='select';game.time=0}
- else if(game.mode==='select')game.start();
+ else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.start();}
  else if(game.mode==='win'){
   if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
   else game.start(game.chapter+1,0,game.score);
@@ -67,7 +68,7 @@ function confirmPlay(){
  else if(game.mode==='ending')homeScreen();
 }
 function action(k){
- if(!ready)return;
+ if(!ready||portraitBlocked())return;
  if(net?.guest&&game.mode==='play'&&Object.hasOwn(netActions,k)){net.request(k);return}
  if(net?.guest&&(k==='KeyO'||game.mode==='choice'&&k!=='KeyT'))return;
  if(net?.running&&k==='KeyB'&&game.mode!=='pause')return;
@@ -111,6 +112,7 @@ function action(k){
  }
 }
 addEventListener('keydown',e=>{
+ if(portraitBlocked()){if(['Enter','Space'].includes(e.code)&&e.target.closest?.('[data-landscape]'))return;if(e.code!=='Escape')e.preventDefault();return}
  if(net&&lobby.open||typeof phoneLobby!=='undefined'&&phoneLobby.open)return;
  if(settings.open){
   if(padCapture&&e.code==='Escape'){e.preventDefault();padCapture='';padPanel();return}
@@ -140,6 +142,7 @@ addEventListener('blur',()=>{
  if(!musicDialog.open&&game.mode==='play')pause();
 });
 canvas.addEventListener('pointerdown',e=>{
+ if(portraitBlocked())return;
  if(game.mode==='start'){beginIntro();return}
  if(game.mode==='intro'||readingScene(game)){sound.init();return}
  const r=canvas.getBoundingClientRect(),[x,y]=sobLandscape.point(e,r,W,H);
@@ -157,7 +160,7 @@ function frame(now){
  const delta=(now-(last??now))/1000;last=now;
  if(net&&lobby.open){requestAnimationFrame(frame);return}
  if(typeof phoneLobby!=='undefined'&&phoneLobby.open){input();requestAnimationFrame(frame);return}
- if(touch&&!turnPhone.hidden){requestAnimationFrame(frame);return}
+ if(touch&&portraitBlocked()){if(turnPhone.hidden)adaptPhone();requestAnimationFrame(frame);return}
  if(musicDialog.open||settings.open){if(touch)cancelTouches();const c=input();phoneHost.controls(c);requestAnimationFrame(frame);return}
  const cinematic=game.mode==='intro'||readingScene(game);
  acc+=Math.min(delta,cinematic ? .5 : .075);
@@ -181,5 +184,5 @@ function frame(now){
 loadArt().then(()=>{
  prepareIntro();document.getElementById('info').remove();setupPads();game.mode='start';ready=true;adaptPhone();
  byId('unlock').onclick=()=>{sound.init();allowMusic()};
- allowMusic();requestAnimationFrame(frame);
+ allowMusic();requestAnimationFrame(frame);if(tvDevice&&phoneAvailable)startTV();
 }).catch(err=>{document.getElementById('info').textContent='Chargement impossible. Vérifie le dossier art.';console.error(err)});

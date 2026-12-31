@@ -6,6 +6,10 @@ class PhoneHost{
  note(t){byId('phoneMessage').textContent=t}
  async open(){
   if(online.active){return}
+  const start=game.mode==='start';
+  phoneLobby.classList.toggle('tv-start',start);
+  byId('phoneTitle').textContent=start?'Mode TV : choisis ta manette':'Manettes téléphone';
+  byId('phonePlay').textContent=start?'Démarrer ›':'Jouer ›';
   if(!phoneLobby.open)phoneLobby.showModal();
   if(this.active){this.render();return}
   if(this.opening)return;
@@ -24,9 +28,9 @@ class PhoneHost{
    byId('phoneCode').textContent=code;
    const page=new URL('manette.html',phoneEmulator?location.href:phoneGameUrl);
    if(phoneEmulator)page.searchParams.set('firebase-test','1');
-   page.searchParams.set('code',code);byId('phoneJoinLink').href=page.href;
+   page.searchParams.set('code',code);byId('phoneJoinLink').href=page.href;qrForPhone(page,1,byId('phoneQR1'));qrForPhone(page,2,byId('phoneQR2'));
    byId('phonePair').hidden=false;byId('phoneEnd').hidden=false;
-   this.note('Scanne le QR code puis saisis les quatre chiffres. Accepte les demandes de tes téléphones.');
+   this.note('Scanne le QR du joueur souhaité : le code est déjà rempli. Accepte les demandes sur cet écran.');
    this.disconnect=api.db.onDisconnect(root);await this.disconnect.remove();
    this.stop=api.db.onValue(root,snap=>{
     if(!this.active)return;
@@ -100,13 +104,16 @@ class PhoneHost{
  begin(){
   if(!this.active||!this.healthy(0)&&!this.healthy(1))return;
   sound.init();allowMusic();keys.clear();cancelTouches();
-  if(game.mode==='title'||game.mode==='select'){
+  if(game.mode==='start'||game.mode==='intro'){game.duo=!!this.slots[1].uid;if(game.mode==='start')beginIntro()}else if(game.mode==='title'||game.mode==='select'){
    game.duo=!!this.slots[1].uid;
    if(game.duo&&game.p2===game.pick)choose('p2',1);
    game.mode='select';game.time=0;lastMenu='';
   }
-  this.expected=this.slots.map((s,i)=>!!s.uid&&(i===0||game.duo));
+  this.expectPlayers();
   this.slots.forEach(s=>s.edges.clear());phoneLobby.close();
+ }
+ expectPlayers(){
+  this.expected=this.slots.map((s,i)=>(!!s.uid||this.expected[i])&&(i===0||game.duo));
  }
  lost(){if(!this.active)return;this.leave(false);if(game.mode==='play')pause();this.note('Salon fermé ou réseau indisponible.')}
  leave(remove=true){
@@ -169,3 +176,13 @@ for(const i of [0,1]){
  byId('padRemove'+n).onclick=()=>phoneHost.remove(i);
 }
 
+
+/* TV remote can focus approval and start buttons without a mouse. */
+phoneLobby.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ const b=[...phoneLobby.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(el=>el.offsetWidth>0);
+ if(!b.length)return;
+ e.preventDefault();e.stopPropagation();
+ const i=b.indexOf(document.activeElement),step=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
+ b[i<0?0:(i+step+b.length)%b.length].focus();
+});

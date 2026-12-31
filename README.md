@@ -14,3 +14,5 @@ Ce dépôt contient uniquement les ressources nécessaires à la version jouable
 Sur le PC ou la TV, ouvre Manettes telephone. Scanne le QR code avec chaque telephone, saisis le PIN, choisis J1 ou J2 et accepte les demandes sur l'ecran principal. Les commandes transitent par Firebase; le jeu reste sur l'ecran principal.
 
 https://serkanlelion.github.io/StreetsOfBeasts/manette.html
+
+Mode TV automatique sur les navigateurs de television reconnus. Si besoin, https://serkanlelion.github.io/StreetsOfBeasts/?tv=1 . QR J1/J2 avec le code pre-rempli, approbation par l'hote. QR Code Generator 2.0.4 sous licence MIT (QR-LICENSE.txt).
