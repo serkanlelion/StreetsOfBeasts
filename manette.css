@@ -30,3 +30,14 @@ footer{text-align:center;color:#b5acd9;font-size:clamp(10px,2.3vw,13px)}
 @media(orientation:portrait){#gameControls{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.steerbox{order:2}.buttons{order:1;max-width:340px}.buttons button{width:min(20vw,14dvh,87px)}#remoteStick{width:min(57vw,31dvh,210px)}}
 @media(max-height:350px) and (orientation:landscape){#padPlay{gap:3px;padding:4px}.toolbar button{padding:4px 8px}#remoteStick{width:min(35vw,44dvh)}.buttons button{width:min(13vw,20dvh)}.steerbox small{display:none}}
 
+
+#padLandscape{font-size:13px;padding:6px 9px}
+.forced-landscape body{position:fixed;left:100vw;top:0;width:100dvh;height:100vw;min-height:0;transform-origin:top left;transform:rotate(90deg);padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
+.forced-landscape #gameControls{grid-template-columns:45% 55%;grid-template-rows:1fr}
+.forced-landscape .steerbox,.forced-landscape .buttons{order:initial}
+.forced-landscape .buttons{max-width:400px}
+.forced-landscape #remoteStick{width:min(34dvh,40vw,230px)}
+.forced-landscape .buttons button{width:min(14dvh,17vw,87px);font-size:clamp(17px,4.5dvh,30px)}
+.forced-landscape .buttons span{font-size:clamp(9px,2.1dvh,13px)}
+.forced-landscape #remoteStick i{font-size:clamp(22px,6dvh,40px)}
+.forced-landscape form{width:min(360px,92dvh)}

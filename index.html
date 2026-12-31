@@ -39,7 +39,7 @@ button.primary{color:#100b28;background:#ffcd35}
  <button data-key="KeyL" id="itemTouch"><svg viewBox="0 0 32 32"><path d="m5 10 11-6 11 6v12l-11 6-11-6Zm0 0 11 6 11-6M16 16V28"/></svg>Objet</button>
  <button data-key="KeyI" id="furyTouch"><svg viewBox="0 0 32 32"><path d="M18 3 6 19H15L12 29 26 12H17Z" fill="currentColor"/></svg>Furie</button>
 </div>
-<div id="rotate" hidden><span>↻</span><strong>Tourne ton appareil</strong>San Barlo se joue en paysage.</div>
+<div id="rotate" hidden><span>↻</span><strong>Tourne ton appareil</strong>San Barlo se joue en paysage.<button data-landscape>Mode paysage</button><p>Même si la rotation automatique est désactivée.</p></div>
 <dialog id="settings" aria-labelledby="settingTitle">
  <header><h1 id="settingTitle">Réglages</h1><button id="leaveSettings">Retour</button></header>
  <h2>Son</h2>
@@ -49,7 +49,7 @@ button.primary{color:#100b28;background:#ffcd35}
  <button id="mute"></button>
  </div>
  <h2>Affichage</h2>
- <div id="screenOptions"><button id="quality"></button><button id="fullTouch" hidden>Plein écran</button></div>
+ <div id="screenOptions"><button id="quality"></button><button id="landscapeGame" data-landscape>Mode paysage</button><button id="fullTouch" hidden>Plein écran</button></div>
  <h2>Manette</h2>
  <div id="profiles"><button id="padSlot"></button><button id="padProfile"></button><button id="padReset">Par défaut</button></div>
  <p id="padHint" role="status"></p><div id="padBinds"></div>
@@ -110,7 +110,7 @@ button.primary{color:#100b28;background:#ffcd35}
 <script src="js/pads.js"></script>
 <script src="js/armes.js"></script>
 <script src="js/choregraphie.js"></script>
-<script src="js/mobile.js"></script>
+<script src="js/landscape.js"></script><script src="js/mobile.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/snapshots.js"></script>
 <script src="js/signaling.js"></script>

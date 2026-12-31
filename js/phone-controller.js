@@ -91,7 +91,7 @@ async function leave(notify=true){
 }
 by('padJoinForm').onsubmit=connect;by('padCancel').onclick=()=>leave();by('padExit').onclick=()=>leave();
 function steer(e){
- const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.hypot(dx,dy),range=r.width*.32;
+ const r=stick.getBoundingClientRect(),[dx,dy]=sobLandscape.delta(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2),d=Math.hypot(dx,dy),range=stick.clientWidth*.32;
  const strength=Math.min(1,Math.max(0,(d/range-.12)/.76)),scale=Math.min(1,range/(d||1));
  const angleX=Math.abs(dx)<d*.19?0:dx,angleY=Math.abs(dy)<d*.19?0:dy,n=Math.hypot(angleX,angleY)||1;
  state.x=+((angleX/n)*strength).toFixed(2);state.y=+((angleY/n)*strength).toFixed(2);
@@ -115,6 +115,6 @@ function release(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])play.addEventListener(type,release);
 play.oncontextmenu=e=>e.preventDefault();
 function neutral(){releaseAll();send()}
-addEventListener('blur',neutral);addEventListener('resize',neutral);addEventListener('pagehide',neutral);
+addEventListener('blur',neutral);addEventListener('resize',neutral);addEventListener('sob-orientation',neutral);addEventListener('pagehide',neutral);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)neutral()});
 

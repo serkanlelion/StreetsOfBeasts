@@ -27,7 +27,7 @@ function cancelTouches(){
 function moveStick(e){
  if(fingers.get(e.pointerId)!==stick)return;
  const r=stick.getBoundingClientRect();
- steer(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+ steer(...sobLandscape.delta(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2));
 }
 touchDeck.addEventListener('pointerdown',e=>{
  const el=e.target.closest('button,#stick');
@@ -51,14 +51,14 @@ function interruptTouch(){
 }
 function adaptPhone(){
  document.body.classList.toggle('phone',mobileUI);
- turnPhone.hidden=!mobileUI||innerWidth>=innerHeight;
+ turnPhone.hidden=!mobileUI||innerWidth>=innerHeight||sobLandscape.active();
  cancelTouches();
  if(!turnPhone.hidden)interruptTouch();
 }
 addEventListener('pointerdown',e=>{
  if(!mobileUI&&e.pointerType==='touch'){mobileUI=true;adaptPhone()}
 },true);
-addEventListener('resize',adaptPhone);
+addEventListener('resize',adaptPhone);addEventListener('sob-orientation',adaptPhone);
 addEventListener('blur',cancelTouches);
 addEventListener('pagehide',interruptTouch);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptTouch()});

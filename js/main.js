@@ -142,7 +142,7 @@ addEventListener('blur',()=>{
 canvas.addEventListener('pointerdown',e=>{
  if(game.mode==='start'){beginIntro();return}
  if(game.mode==='intro'||readingScene(game)){sound.init();return}
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ const r=canvas.getBoundingClientRect(),[x,y]=sobLandscape.point(e,r,W,H);
  if(game.mode==='select'){
   if(y>160&&y<538){game.pick=clamp(Math.round((x-254)/386),0,2);if(game.duo&&game.pick===game.p2)choose('p2',1);return}
   if(mobileUI)return;
