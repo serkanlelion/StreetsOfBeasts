@@ -4,5 +4,10 @@
   "duo": [],
   "recent": [],
   "cursor": 0,
-  "seenAt": []
+  "seenAt": [],
+  "legacy": {
+    "solo": [],
+    "duo": []
+  },
+  "scoring": 2
 }
