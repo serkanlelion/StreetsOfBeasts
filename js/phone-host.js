@@ -2,7 +2,7 @@
 const phoneLobby=byId('phoneLobby'),padStatus=byId('padStatus');
 const freshPad=()=>({uid:null,nonce:null,packet:null,seq:-1,received:0,edges:new Set(),dir:0,repeat:0});
 class PhoneHost{
- constructor(){this.active=false;this.opening=false;this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.lastMode='';}
+ constructor(){this.active=false;this.opening=false;this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.lastMode='';this.healthBefore=[false,false];this.wasLost=[false,false];this.noticeUntil=0;this.noticeText='';}
  note(t){byId('phoneMessage').textContent=t}
  async open(){
   if(online.active){return}
@@ -69,13 +69,28 @@ class PhoneHost{
   padStatus.hidden=!this.active;
   padStatus.textContent=lost.length?'Manette '+lost.join(' / ')+' déconnectée · pause':this.slots.map((s,i)=>s.uid?'J'+(i+1)+' '+(this.healthy(i)?'●':'○'):'').filter(Boolean).join('   ');
   padStatus.classList.toggle('lost',!!lost.length);
+  for(let i=0;i<2;i++){
+   const healthy=this.healthy(i);
+   if(this.expected[i]&&this.healthBefore[i]&&!healthy){this.wasLost[i]=true;this.noticeText='Manette J'+(i+1)+' déconnectée';this.noticeUntil=performance.now()+4000}
+   if(healthy&&this.wasLost[i]){this.wasLost[i]=false;this.noticeText='Manette J'+(i+1)+' reconnectée — prête';this.noticeUntil=performance.now()+4000}
+   this.healthBefore[i]=healthy;
+  }
+  this.updateNotice();
   if(phoneLobby.open)this.refreshLive();
+ }
+ updateNotice(){
+  const notice=byId('padNotice'),open=byId('padNoticeOpen');
+  if(!this.active||phoneLobby.open||portraitBlocked()){notice.hidden=true;return}
+  const pending=[0,1].filter(i=>{const r=this.pair?.slots?.[i+1];return r?.request&&!r.approved});
+  const message=pending.length?'Demande de connexion : '+pending.map(i=>'J'+(i+1)).join(' / '):performance.now()<this.noticeUntil?this.noticeText:'';
+  notice.hidden=!message;open.hidden=!pending.length;
+  if(message&&byId('padNoticeText').textContent!==message)byId('padNoticeText').textContent=message;
  }
  refreshLive(){
   for(const i of [0,1]){
    const el=byId('padSlotStatus'+(i+1));if(!el)continue;
    const s=this.slots[i],r=this.pair?.slots?.[i+1];
-   el.textContent=s.uid?(this.healthy(i)?'Connectée':'Reconnexion…'):r?.request?'Demande '+r.request.nonce.slice(-4):'Disponible';
+   el.textContent=s.uid?(this.healthy(i)?'Connectée':'Déconnectée · autorisée'):r?.request?'Demande '+r.request.nonce.slice(-4):'Disponible';
   }
   byId('phonePlay').disabled=!this.healthy(0)&&!this.healthy(1);
  }
@@ -86,7 +101,7 @@ class PhoneHost{
    const approve=byId('padApprove'+n),reject=byId('padReject'+n),remove=byId('padRemove'+n);
    approve.hidden=reject.hidden=!request;remove.hidden=!s.uid;
   }
-  this.refreshLive();
+  this.refreshLive();this.updateNotice();
  }
  async admit(i,yes){
   const n=i+1,r=this.pair?.slots?.[n],req=r?.request;
@@ -121,10 +136,10 @@ class PhoneHost{
   if(this.active){
    this.active=false;clearInterval(this.beat);clearInterval(this.monitor);this.stop?.();
    if(remove)this.api.db.remove(this.root).then(()=>this.disconnect?.cancel()).catch(()=>{});
-   this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.signature=null;
+   this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.signature=null;this.healthBefore=[false,false];this.wasLost=[false,false];this.noticeUntil=0;this.noticeText='';
    if(game.mode==='play')pause();lastMenu='';
   }
-  padStatus.hidden=true;byId('phonePair').hidden=true;byId('phoneEnd').hidden=true;
+  padStatus.hidden=true;byId('padNotice').hidden=true;byId('phonePair').hidden=true;byId('phoneEnd').hidden=true;
   phoneLobby.close();
  }
  menuDir(i,now){
@@ -168,6 +183,8 @@ class PhoneHost{
 }
 const phoneHost=new PhoneHost();
 byId('phoneClose').onclick=()=>phoneLobby.close();
+byId('padNoticeOpen').onclick=()=>{if(game.mode==='play')pause();phoneHost.open()};
+phoneLobby.addEventListener('close',()=>phoneHost.updateNotice());
 byId('phoneEnd').onclick=()=>phoneHost.leave();
 byId('phonePlay').onclick=()=>phoneHost.begin();
 phoneLobby.oncancel=e=>{e.preventDefault();phoneLobby.close()};

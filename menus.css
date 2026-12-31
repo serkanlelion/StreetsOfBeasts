@@ -112,3 +112,6 @@ dialog button:focus-visible{outline:3px solid #56fff0;outline-offset:2px}
 .forced-landscape .phonePairCode.qrSeats img{width:min(24dvh,162px)}
 #nav #startGame.startPrompt{position:absolute;left:34%;top:71%;width:32%;min-height:9%;font-size:clamp(14px,2.1cqw,30px);box-shadow:0 .45cqw 0 #dd4564,0 .8cqw 0 #070317}
 .phone #nav #startGame.startPrompt{font-size:clamp(14px,2.6cqw,24px);min-height:10%}
+
+#padNotice{position:fixed;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 35px));transform:translateX(-50%);z-index:11;display:flex;align-items:center;gap:8px;max-width:90vw;background:#18132feF;border:1px solid #56fff0;border-radius:8px;padding:7px 10px;color:#fff4db;font:700 13px system-ui;box-shadow:0 6px 20px #08041eaa}
+#padNoticeOpen{background:#ffcf32;color:#100c27;font-size:12px;padding:5px 10px}

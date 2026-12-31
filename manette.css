@@ -39,3 +39,19 @@ footer{text-align:center;color:#b5acd9;font-size:clamp(10px,2.3vw,13px)}
 .forced-landscape #padPlay{--button-size:clamp(44px,min(16dvh,17vw),68px);--stick-size:clamp(86px,min(32dvh,36vw),120px)}
 .forced-landscape #gameControls{align-self:stretch;margin-bottom:0;padding-inline:clamp(10px,4dvh,36px);gap:8px}
 .forced-landscape form{width:min(360px,92dvh)}
+
+/* Keep the reconnect / release actions visible or scrollable on short screens. */
+#padJoin{justify-content:safe center}
+#padRelease{font-size:13px;padding:7px 12px;color:#ffdc60}
+@media(max-height:430px) and (orientation:landscape){
+ #padJoin{justify-content:flex-start;gap:4px;padding:8px}
+ #padJoin .brand{font-size:25px}#padJoin h1{font-size:23px}
+ #padJoin form{gap:5px}#padJoin #padPin{font-size:28px;padding:4px}
+ #padJoin .players span{padding:5px}#padJoin #padConnect{padding:7px 10px}
+ #padJoin p{font-size:12px}
+}
+.forced-landscape #padJoin{justify-content:flex-start;gap:4px;padding:8px}
+.forced-landscape #padJoin .brand,.forced-landscape #padJoin h1{font-size:22px}
+.forced-landscape #padJoin form{gap:5px}.forced-landscape #padPin{font-size:28px;padding:4px}
+.forced-landscape #padJoin .players span{padding:5px}.forced-landscape #padConnect{padding:7px 10px}
+.forced-landscape #padJoin p{font-size:12px}

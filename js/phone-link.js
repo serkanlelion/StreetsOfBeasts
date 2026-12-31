@@ -12,7 +12,8 @@ async function phoneAPI(){
  if(phoneBackend)return phoneBackend;
  const base='https://www.gstatic.com/firebasejs/11.10.0/';
  const [app,auth,db]=await Promise.all(['app','auth','database'].map(m=>import(base+'firebase-'+m+'.js')));
- const name=phoneEmulator?'sob-pads-emulator':'sob-pads';
+ const isController=location.pathname.endsWith('manette.html');
+ const name=(phoneEmulator?'sob-pads-emulator':'sob-pads')+(isController?'':'-host');
  const config=phoneEmulator?{projectId:'demo-streets-beasts',apiKey:'demo-test-key',authDomain:'localhost',databaseURL:'https://demo-streets-beasts-default-rtdb.firebaseio.com'}:streetsFirebaseConfig;
  const prior=app.getApps().find(a=>a.name===name),client=prior||app.initializeApp(config,name);
  const login=auth.getAuth(client),database=db.getDatabase(client);
@@ -20,7 +21,7 @@ async function phoneAPI(){
   auth.connectAuthEmulator(login,'http://127.0.0.1:19299',{disableWarnings:true});
   db.connectDatabaseEmulator(database,'127.0.0.1',19200);
  }
- await auth.setPersistence(login,auth.browserSessionPersistence);
+ try{await auth.setPersistence(login,isController?auth.browserLocalPersistence:auth.browserSessionPersistence)}catch{await auth.setPersistence(login,auth.browserSessionPersistence)}
  await login.authStateReady();
  const {uid}=login.currentUser||(await auth.signInAnonymously(login)).user;
  return phoneBackend={db,database,uid,ref:pin=>db.ref(database,'padRooms/'+pin),stamp:db.serverTimestamp};
