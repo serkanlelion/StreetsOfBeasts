@@ -169,7 +169,7 @@ function padCommand(c,count){
   const slot=seat===1?game.partner:game;
   if(!slot)return;
   for(const [key,field] of Object.entries({jump:'jump',punch:'buffer',evade:'evade',use:'use',ultimate:'ultimate'}))
-   if(edges[padPrefs.maps[type][key]])slot[field]=.18;
+   if(edges[padPrefs.maps[type][key]])recordRankAction(seat,field);
   return;
  }
  if(game.mode==='select'){

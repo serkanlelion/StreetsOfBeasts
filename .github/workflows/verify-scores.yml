@@ -1,0 +1,27 @@
+name: Vérifier les scores arcade
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: arcade-rank-verifier
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rejouer les parties et recalculer les points
+        run: node verifier/verify-scores.cjs
+      - name: Publier uniquement les scores contrôlés
+        run: |
+          if git diff --quiet -- scores.json; then exit 0; fi
+          git config user.name "Streets of Beasts rank verifier"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- scores.json
+          git commit -m "Update verified arcade scores"
+          git pull --rebase
+          git push origin HEAD:main

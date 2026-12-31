@@ -34,12 +34,13 @@ function duo(){
 }
 function homeScreen(){
  if(net?.active){net.leave();return}
- Object.assign(game,new Game());if(phoneHost.active){game.duo=phoneHost.healthy(1);if(game.duo&&game.p2===game.pick)choose('p2',1)}keys.clear();lastMenu='';
+ rankReplay.reset();Object.assign(game,new Game());if(phoneHost.active){game.duo=phoneHost.healthy(1);if(game.duo&&game.p2===game.pick)choose('p2',1)}keys.clear();lastMenu='';
 }
 let ready=false,usingPad=false;
 function pause(){
  if(net?.guest){keys.clear();cancelTouches();net.request(game.mode==='pause'||game.filmHeld?'resume':'pause');return}
  if(readingScene(game)){game.filmHeld=!game.filmHeld;return}
+ if(game.mode==='play'||game.mode==='pause')rankReplay.event(-6);
  if(game.mode==='play'){game.closeJoin();game.mode='pause';}
  else if(game.mode==='pause')game.mode='play';
  keys.clear();game.buffer=game.evade=game.jump=game.use=game.rear=game.ultimate=0;
@@ -60,10 +61,10 @@ function confirmPlay(){
  else if(game.mode==='scores')scoreControl(0,true,false);
  else if(game.mode==='pause')pause();
  else if(game.mode==='title'){game.mode='select';game.time=0}
- else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.primaryPad=usingPad&&controllers().length>0;game.start();}
+ else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.primaryPad=usingPad&&controllers().length>0;game.start();if(!net?.active)rankReplay.start(game);}
  else if(game.mode==='win'){
   if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
-  else game.start(game.chapter+1,0,game.score,true,game.continuation());
+  else{rankReplay.event(-4);game.start(game.chapter+1,0,game.score,true,game.continuation());}
  }
  else if(game.mode==='intro'||readingScene(game))skipFilm();
  else if(game.mode==='lose'){if(!arcadeStart(0)&&!game.team.some(h=>h.credits>0))openScores(true);}
@@ -87,10 +88,10 @@ function action(k){
   if(dx){choose('pick',dx);return}
  }
  if(game.mode==='choice'&&['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){game.dark=['ArrowRight','KeyD'].includes(k);sound.play('pickup');return}
- if(k==='KeyN'&&game.mode==='title'&&checkpoint()){game.primaryPad=usingPad&&controllers().length>0;game.resume(checkpoint());return}
+ if(k==='KeyN'&&game.mode==='title'&&checkpoint()){rankReplay.reset();game.primaryPad=usingPad&&controllers().length>0;game.resume(checkpoint());return}
  if(k==='KeyN'&&game.mode==='win'){confirmPlay();return}
  if(k==='KeyO'&&game.mode==='pause'&&(!game.pick||game.duo&&!game.p2)){
-  game.backfist=!game.backfist;
+  game.backfist=!game.backfist;rankReplay.event(-7,game.backfist);
   try{localStorage.setItem('streetsOfBeasts-revers',game.backfist?'1':'0')}catch{}
   sound.play('pickup');return;
  }
@@ -106,15 +107,11 @@ function action(k){
  }
  if(game.mode==='play'){
   if(k==='KeyJ'){
-   game.buffer=.19;
-   const h=game.hero,dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
-   const face=h.link?h.lastFace:h.face;
-   if(dir*face<0&&['attack','idle','walk'].includes(h.mode)){game.rear=.27;h.rearFacing=face}
+   const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+   recordRankAction(0,'buffer',0,dir);
   }
-  if(k==='KeyI')game.ultimate=.2;
-  if(k==='Space')game.jump=.17;
-  if(k==='KeyK')game.evade=.14;
-  if(k==='KeyL')game.use=.19;
+  const field={KeyI:'ultimate',Space:'jump',KeyK:'evade',KeyL:'use'}[k];
+  if(field)recordRankAction(0,field,0);
  }
 }
 addEventListener('keydown',e=>{
@@ -184,7 +181,7 @@ function frame(now){
  else phoneHost.controls(controls);
  if(net?.guest)acc=0;
  else{
-  while(acc>=dt){game.update(dt,controls);acc-=dt}
+  while(acc>=dt){const recorded=rankReplay.tick(game,controls);game.update(dt,recorded);rankReplay.after(game);acc-=dt}
   if(net?.running)net.snapshot();
  }
  soundtrack.update(game);

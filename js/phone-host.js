@@ -166,7 +166,7 @@ class PhoneHost{
     const slot=i===0?game:game.partner;if(!slot)continue;
     if(edges.has('p')||edges.has('r')){pause();return}
     if(i===0){c.x=p.x;c.y=p.y;c.punch=p.hit}else c.p2={x:p.x,y:p.y,punch:p.hit};
-    for(const [k,field] of Object.entries({a:'buffer',j:'jump',e:'evade',o:'use',f:'ultimate'}))if(edges.has(k))slot[field]=.18;
+    for(const [k,field] of Object.entries({a:'buffer',j:'jump',e:'evade',o:'use',f:'ultimate'}))if(edges.has(k))recordRankAction(i,field);
    }else{
     const dir=this.menuDir(i,now),ok=edges.has('c')||edges.has('a'),back=edges.has('r');
     if(mode==='select'){

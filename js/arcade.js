@@ -9,7 +9,7 @@ function scoreRecords(){
 function eligibleScore(g){return !g.practice&&!online.active&&g.score>0&&!scoreRecords().some(r=>r.id===g.runId)}
 function openScores(finished=false){
  if(online.active){homeScreen();return}
- scoreMode=game.duo?'duo':'solo';scoreCursor=0;
+ scoreMode=game.duo?'duo':'solo';scoreCursor=0;scoreScope='local';scorePage=0;rankConfirm=false;
  scoreEntry=finished&&eligibleScore(game)?{id:game.runId,score:game.score,mode:scoreMode,initials:'AAA',stage:game.chapter,completed:game.mode==='ending',heroes:game.team.map(h=>h.profile.name).join(' + ')}:null;
  game.mode='scores';keys.clear();cancelTouches();lastMenu='';
 }
@@ -22,11 +22,11 @@ function saveScore(){
  const records=scoreRecords().filter(r=>r.id!==scoreEntry.id);records.push({...scoreEntry});
  const sorted=records.sort((a,b)=>b.score-a.score);
  try{localStorage.setItem(scoreKey,JSON.stringify(['solo','duo'].flatMap(mode=>sorted.filter(r=>r.mode===mode).slice(0,10))))}catch{}
- scoreEntry=null;lastMenu='';
+ offerRank(scoreEntry,rankReplay.proof(game));scoreEntry=null;lastMenu='';
 }
 function scoreControl(dir,ok,back){
- if(back){if(scoreEntry){scoreEntry=null;lastMenu=''}else homeScreen();return}
- if(!scoreEntry){if(dir){scoreMode=scoreMode==='solo'?'duo':'solo';lastMenu=''}if(ok)homeScreen();return}
+ if(back){if(rankConfirm){rankConfirm=false;lastMenu=''}else if(scoreEntry){scoreEntry=null;lastMenu=''}else homeScreen();return}
+ if(!scoreEntry){if(dir||ok)padMenu(dir,ok,false);return}
  if(Math.abs(dir)===1){scoreCursor=(scoreCursor+Math.sign(dir)+4)%4;lastMenu=''}
  if(Math.abs(dir)===2&&scoreCursor<3)shiftScoreLetter(scoreCursor,dir<0?1:-1);
  if(ok){if(scoreCursor===3)saveScore();else{scoreCursor++;lastMenu=''}}
@@ -53,16 +53,21 @@ function drawScores(g){
  rect(0,0,W,H,'#100d2b');glow(640,255,620,'#323064aa');
  label('TABLEAU DES SCORES',640,78,59,gold,'center',7);
  label(scoreMode==='solo'?'SOLO':'DUO  /  SCORE COMMUN',640,127,23,ice,'center');
- const rows=scoreRecords().filter(r=>r.mode===scoreMode).sort((a,b)=>b.score-a.score).slice(0,10);
+ const rows=scoreScope==='world'?rankRows().slice(scorePage*10,scorePage*10+10):scoreRecords().filter(r=>r.mode===scoreMode).sort((a,b)=>b.score-a.score).slice(0,10);
  label('RANG',185,183,18,ice);label('JOUEUR',320,183,18,ice);label('COMBATTANTS',485,183,18,ice);label('POINTS',1084,183,18,ice,'right');
- rows.slice(0,scoreEntry?6:10).forEach((r,i)=>{
+ rows.slice(0,scoreEntry||rankConfirm?6:10).forEach((r,i)=>{
   const y=219+i*35;slab(161,y-20,955,31,i%2?'#2a234b':'#1b1736',8);
-  label(String(i+1).padStart(2,'0'),201,y,23,i===0?gold:paper);
+  label(String((scoreScope==='world'?scorePage*10:0)+i+1).padStart(2,'0'),201,y,23,i===0&&scorePage===0?gold:paper);
   label(r.initials,340,y,23,paper);label(r.heroes||'',485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,gold,'right');
  });
- if(!rows.length)label('AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
+ if(!rows.length)label(scoreScope==='world'&&rankLoading?'CHARGEMENT…':scoreScope==='world'&&!rankBoard?'CLASSEMENT INDISPONIBLE':'AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
- else label('Classement local sur cet appareil',640,151,16,paper,'center');
+ else{
+  label(scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu':'Classement local sur cet appareil',640,151,16,paper,'center');
+  if(rankConfirm){label('Publier les initiales et le replay des commandes pour vérification ?',640,505,20,gold,'center');label('Replay consultable pour vérification, nettoyage prévu après 48 h. Aucun nom de compte.',640,535,16,paper,'center')}
+  else if(rankStatus)label(rankStatus,640,559,17,gold,'center');
+  if(scoreScope==='world'&&!rankConfirm&&rankPageCount()>1)label('PAGE '+(scorePage+1)+' / '+rankPageCount(),1125,151,15,ice,'right');
+ }
 }
 function drawArcadeHUD(g){
  if(!['play','fall','lose'].includes(g.mode))return;

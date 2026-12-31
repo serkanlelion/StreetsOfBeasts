@@ -90,6 +90,7 @@ class Game extends District{
  joinPlayer(){
   if(this.mode!=='play'||this.duo||this.joinPick===null||this.joinPick===this.pick)return false;
   const pick=this.joinPick;this.closeJoin();this.duo=true;this.p2=pick;
+  if(typeof game!=='undefined'&&this===game&&typeof rankReplay!=='undefined')rankReplay.event(-3,pick);
   this.partner=new Game(pick);const h=this.partner.hero,other=this.hero;
   h.two=true;h.x=clamp(other.x-145,this.cam+90,this.cam+W-90);
   h.y=clamp(other.y+65,TOP,BOTTOM);h.face=other.face;
@@ -104,6 +105,7 @@ class Game extends District{
  }
  continuePlayer(i){
   if(!this.canContinue(i))return false;
+  if(typeof game!=='undefined'&&this===game&&typeof rankReplay!=='undefined')rankReplay.event(-2,i);
   const slot=i?this.partner:this,h=slot.hero,other=this.team[1-i];
   h.credits--;h.hp=h.maxHp;h.fury=0;h.grace=2.1;h.z=h.vx=h.delay=h.flash=h.link=h.step=0;h.down=false;h.kick=false;h.joinAge=.7;h.x=clamp(other?.hp?other.x-105:this.cam+170,this.cam+90,this.cam+W-90);h.y=clamp(other?.hp?other.y+60:550,TOP,BOTTOM);
   for(const k of ['buffer','evade','jump','use','rear','ultimate'])slot[k]=0;
@@ -122,6 +124,7 @@ class Game extends District{
  }
  fightBlizzard(){
   if(this.mode!=='showdown')return;
+  if(typeof game!=='undefined'&&this===game&&typeof rankReplay!=='undefined')rankReplay.event(-5);
   for(const h of this.team)if(h.hp){
    h.x=this.cam+(h.two?290:461);h.y=h.two?607:546;
   }
