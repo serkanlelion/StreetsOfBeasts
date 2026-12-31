@@ -1,9 +1,32 @@
 'use strict';
 const phoneLobby=byId('phoneLobby'),padStatus=byId('padStatus');
+const phoneHostResumeKey='sob-phone-host-resume';
 const freshPad=()=>({uid:null,nonce:null,packet:null,seq:-1,received:0,edges:new Set(),dir:0,repeat:0});
 class PhoneHost{
  constructor(){this.active=false;this.opening=false;this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.lastMode='';this.healthBefore=[false,false];this.wasLost=[false,false];this.noticeUntil=0;this.noticeText='';}
  note(t){byId('phoneMessage').textContent=t}
+ rememberHost(){
+  if(!this.active)return;
+  try{sessionStorage.setItem(phoneHostResumeKey,JSON.stringify({code:this.code,uid:this.api.uid,expected:[...this.expected]}))}catch{}
+ }
+ forgetHost(){try{sessionStorage.removeItem(phoneHostResumeKey)}catch{}}
+ async restoreStoredRoom(){
+  if(this.active)return true;
+  if(this.opening||online.active||!phoneAvailable)return false;
+  let saved;try{saved=JSON.parse(sessionStorage.getItem(phoneHostResumeKey))}catch{}
+  if(!saved||!/^\d{4}$/.test(saved.code))return false;
+  this.opening=true;
+  try{
+   const api=await phoneAPI();
+   if(api.uid!==saved.uid||!this.opening)throw Error('Identité du salon perdue');
+   const root=api.ref(saved.code),r=(await api.db.get(root)).val();
+   if(!r||r.host!==api.uid)throw Error('Salon expiré');
+   await api.db.set(api.db.child(root,'pulse'),api.stamp());
+   this.expected=[!!saved.expected?.[0],!!saved.expected?.[1]];this.rehydrating=true;
+   this.activateRoom(api,root,saved.code);this.note('Salon restauré. Les téléphones restent autorisés.');
+   return true;
+  }catch{this.opening=false;this.forgetHost();return false}
+ }
  async open(){
   if(online.active){return}
   const start=game.mode==='start';
@@ -24,6 +47,10 @@ class PhoneHost{
     try{await api.db.set(root,{host:api.uid,created:api.stamp(),pulse:api.stamp()});break}
     catch(e){if(i>=5)throw e}
    }
+   this.activateRoom(api,root,code);
+  }catch(e){this.opening=false;this.note('Connexion Firebase impossible. Réessaie.');console.warn('Phone pairing',e)}
+ }
+ activateRoom(api,root,code){
    this.api=api;this.root=root;this.code=code;this.active=true;this.opening=false;
    byId('phoneCode').textContent=code;
    const page=new URL('manette.html',phoneEmulator?location.href:phoneGameUrl);
@@ -31,20 +58,19 @@ class PhoneHost{
    page.searchParams.set('code',code);byId('phoneJoinLink').href=page.href;qrForPhone(page,1,byId('phoneQR1'));qrForPhone(page,2,byId('phoneQR2'));
    byId('phonePair').hidden=false;byId('phoneEnd').hidden=false;
    this.note('Scanne le QR du joueur souhaité : le code est déjà rempli. Accepte les demandes sur cet écran.');
-   this.disconnect=api.db.onDisconnect(root);await this.disconnect.remove();
+   // The server pulse expires after 90s. Explicit quit removes the room; F5 retains approval.
    this.stop=api.db.onValue(root,snap=>{
     if(!this.active)return;
     const r=snap.val();if(!r){this.lost();return}
     const was=this.pair;this.pair=r;
-    for(const i of [0,1])this.receive(i,r.slots?.[i+1]);
+    for(const i of [0,1])this.receive(i,r.slots?.[i+1]);this.rehydrating=false;
     // Do not redraw the lobby at the controller sample rate.
     const signature=JSON.stringify([r.slots?.[1]?.request,r.slots?.[1]?.approved,r.slots?.[2]?.request,r.slots?.[2]?.approved,this.slots.map(s=>!!s.packet)]);
     if(signature!==this.signature){this.signature=signature;this.render()}
    },()=>this.lost());
    this.beat=setInterval(()=>api.db.set(api.db.child(root,'pulse'),api.stamp()).catch(()=>this.lost()),20000);
    this.monitor=setInterval(()=>this.monitorPads(),300);
-   lastMenu='';
-  }catch(e){this.opening=false;this.note('Connexion Firebase impossible. Réessaie.');console.warn('Phone pairing',e)}
+   this.rememberHost();lastMenu='';
  }
  receive(i,data){
   let s=this.slots[i],uid=data?.approved||null,nonce=data?.request?.nonce||null,p=data?.state;
@@ -56,7 +82,7 @@ class PhoneHost{
   if(p.seq<=s.seq)return;
   const valid=Number.isFinite(p.x)&&Number.isFinite(p.y)&&typeof p.hit==='boolean'&&phoneFields.every(k=>Number.isSafeInteger(p[k])&&p[k]>=0);
   if(!valid)return;
-  const was=s.packet; s.seq=p.seq;s.received=performance.now();
+  const was=s.packet; s.seq=p.seq;s.received=this.rehydrating&&!was?-Infinity:performance.now();
   if(was)for(const k of phoneFields)if(p[k]>was[k])s.edges.add(k);
   s.packet=p;
  }
@@ -129,14 +155,14 @@ class PhoneHost{
   this.slots.forEach(s=>s.edges.clear());phoneLobby.close();
  }
  expectPlayers(){
-  this.expected=this.slots.map((s,i)=>(!!s.uid||this.expected[i])&&(i===0||game.duo));
+  this.expected=this.slots.map((s,i)=>(!!s.uid||this.expected[i])&&(i===0||game.duo));this.rememberHost();
  }
  lost(){if(!this.active)return;this.leave(false);if(game.mode==='play')pause();this.note('Salon fermé ou réseau indisponible.')}
  leave(remove=true){
-  this.opening=false;
+  this.opening=false;this.forgetHost();
   if(this.active){
    this.active=false;clearInterval(this.beat);clearInterval(this.monitor);this.stop?.();
-   if(remove)this.api.db.remove(this.root).then(()=>this.disconnect?.cancel()).catch(()=>{});
+   if(remove)this.api.db.remove(this.root).catch(()=>{});
    this.slots=[freshPad(),freshPad()];this.expected=[false,false];this.pair=null;this.signature=null;this.healthBefore=[false,false];this.wasLost=[false,false];this.noticeUntil=0;this.noticeText='';
    if(game.mode==='play')pause();lastMenu='';
   }

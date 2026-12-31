@@ -9,6 +9,7 @@ function scoreRecords(){
 function eligibleScore(g){return !g.practice&&!online.active&&g.score>0&&!scoreRecords().some(r=>r.id===g.runId)}
 function openScores(finished=false){
  if(online.active){homeScreen();return}
+ if(finished)saveLive(true);
  scoreMode=game.duo?'duo':'solo';scoreCursor=0;scoreScope='local';scorePage=0;rankConfirm=false;
  scoreEntry=finished&&eligibleScore(game)?{id:game.runId,score:game.score,scoring:SCORING_RULE,mode:scoreMode,initials:'AAA',stage:game.chapter,completed:game.mode==='ending',heroes:game.team.map(h=>h.profile.name).join(' + ')}:null;
  game.mode='scores';keys.clear();cancelTouches();lastMenu='';
@@ -22,7 +23,7 @@ function saveScore(){
  const records=scoreRecords().filter(r=>r.id!==scoreEntry.id);records.push({...scoreEntry});
  const sorted=records.sort((a,b)=>b.score-a.score);
  try{localStorage.setItem(scoreKey,JSON.stringify(['solo','duo'].flatMap(mode=>sorted.filter(r=>r.mode===mode).slice(0,10))))}catch{}
- offerRank(scoreEntry,rankReplay.proof(game));scoreEntry=null;lastMenu='';
+ const proof=rankReplay.proof(game);clearLive(game);offerRank(scoreEntry,proof);scoreEntry=null;lastMenu='';
 }
 function scoreControl(dir,ok,back){
  if(back){if(rankConfirm){rankConfirm=false;lastMenu=''}else if(scoreEntry){scoreEntry=null;lastMenu=''}else homeScreen();return}
@@ -41,7 +42,7 @@ function arcadeStart(seat){
  return false;
 }
 function finishJoin(){
- if(game.joinPlayer()){if(phoneHost.active)phoneHost.expected[1]=phoneHost.healthy(1);lastMenu='';return true}
+ if(game.joinPlayer()){if(phoneHost.active){phoneHost.expected[1]=phoneHost.healthy(1);phoneHost.rememberHost()}lastMenu='';return true}
  return false;
 }
 function joinCommand(dir,ok,cancel){

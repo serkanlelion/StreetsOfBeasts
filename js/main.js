@@ -7,6 +7,8 @@ function beginIntro(){
  if(portraitBlocked()||(game.mode==='start'&&sobLandscape.blocksStart()))return;
  if(game.mode!=='start'&&game.mode!=='title')return;
  sobLandscape.clearStartHold();
+ if(game.mode==='start'&&online.savedGuest?.()){online.restoreGuest();return}
+ if(game.mode==='start'&&liveRecord&&restoreLive())return;
  sound.init();
  keys.clear();game.mode='intro';game.time=0;
 }
@@ -34,6 +36,7 @@ function duo(){
 }
 function homeScreen(){
  if(net?.active){net.leave();return}
+ if(liveModes.has(game.mode)){if(game.mode==='lose'&&replayTerminal(game))clearLive(game);else saveLive(true)}noteLiveInactive();
  rankReplay.reset();Object.assign(game,new Game());if(phoneHost.active){game.duo=phoneHost.healthy(1);if(game.duo&&game.p2===game.pick)choose('p2',1)}keys.clear();lastMenu='';
 }
 let ready=false,usingPad=false;
@@ -61,7 +64,7 @@ function confirmPlay(){
  else if(game.mode==='scores')scoreControl(0,true,false);
  else if(game.mode==='pause')pause();
  else if(game.mode==='title'){game.mode='select';game.time=0}
- else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.primaryPad=usingPad&&controllers().length>0;game.start();if(!net?.active)rankReplay.start(game);}
+ else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.primaryPad=usingPad&&controllers().length>0;clearLive(game);game.start();if(!net?.active)rankReplay.start(game);saveLive(true);}
  else if(game.mode==='win'){
   if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
   else{rankReplay.event(-4);game.start(game.chapter+1,0,game.score,true,game.continuation());}
@@ -88,7 +91,7 @@ function action(k){
   if(dx){choose('pick',dx);return}
  }
  if(game.mode==='choice'&&['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){game.dark=['ArrowRight','KeyD'].includes(k);sound.play('pickup');return}
- if(k==='KeyN'&&game.mode==='title'&&checkpoint()){rankReplay.reset();game.primaryPad=usingPad&&controllers().length>0;game.resume(checkpoint());return}
+ if(k==='KeyN'&&game.mode==='title'&&(liveRecord||checkpoint())){game.primaryPad=usingPad&&controllers().length>0;resumeOrCheckpoint();return}
  if(k==='KeyN'&&game.mode==='win'){confirmPlay();return}
  if(k==='KeyO'&&game.mode==='pause'&&(!game.pick||game.duo&&!game.p2)){
   game.backfist=!game.backfist;rankReplay.event(-7,game.backfist);
@@ -184,6 +187,7 @@ function frame(now){
   while(acc>=dt){const recorded=rankReplay.tick(game,controls);game.update(dt,recorded);rankReplay.after(game);acc-=dt}
   if(net?.running)net.snapshot();
  }
+ saveLive();
  soundtrack.update(game);
  if(touch){adaptRender(game,delta);syncDeck(game,usingPad)}
  draw(game,usingPad);syncMenu(game,usingPad);
@@ -193,5 +197,9 @@ function frame(now){
 loadArt().then(()=>{
  prepareIntro();document.getElementById('info').remove();setupPads();game.mode='start';ready=true;adaptPhone();
  byId('unlock').onclick=()=>{sound.init();allowMusic()};
- allowMusic();requestAnimationFrame(frame);if(tvDevice&&phoneAvailable)startTV();
+ const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+ if(reload&&online.savedGuest?.())online.restoreGuest();
+ else if(reload&&liveWasActive())restoreLive(true);
+ allowMusic();requestAnimationFrame(frame);
+ phoneHost.restoreStoredRoom?.().then(ok=>{if(!ok&&tvDevice&&phoneAvailable&&game.mode==='start'&&!liveRecord&&!online.active)startTV()});
 }).catch(err=>{document.getElementById('info').textContent='Chargement impossible. Vérifie le dossier art.';console.error(err)});

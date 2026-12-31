@@ -143,7 +143,7 @@ function padCommand(c,count){
  sound.init();
  if(settings.open&&padCapture){if(edge>=0)mapPad(edge,i,type);return}
  if(settings.open||musicDialog.open||typeof phoneLobby!=='undefined'&&phoneLobby.open){padMenu(dir,ok,cancel||edges[9]);return}
- if(game.mode==='start'){if(dir)padMenu(dir,false,false);if(ok&&padFocus?.id==='tvMode')byId('tvMode').click();else if(ok||edges[9])beginIntro();return}
+ if(game.mode==='start'){if(dir)padMenu(dir,false,false);if(ok&&['tvMode','startHome'].includes(padFocus?.id))byId(padFocus.id).click();else if(ok||edges[9])beginIntro();return}
  if(game.mode==='intro'){if(ok||cancel||edges[9])homeScreen();return}
  if(readingScene(game)){
   if(edges[9])pause();else if(ok||cancel)skipFilm();

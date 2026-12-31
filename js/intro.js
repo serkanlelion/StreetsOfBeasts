@@ -38,7 +38,7 @@ function drawStart(t){
  glow(640,239,453,'#ff315644');
  ctx.drawImage(art.title,315,4,650,434);
  label('Take back the city.',640,437,28,paper,'center',7);
- label(mobileUI?'Pour démarrer avec le son':'Entrée   /   Start',640,627,21,ice,'center',5);
+ label(liveRecord?'Partie sauvegardée • reprends quand tu veux':mobileUI?'Pour démarrer avec le son':'Entrée   /   Start',640,627,21,ice,'center',5);
 }
 const unit=t=>clamp(t,0,1);
 function actor(kind,x,y,k,face,t,pose=0,z=0,sy=1){

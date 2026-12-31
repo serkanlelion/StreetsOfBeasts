@@ -1,5 +1,6 @@
 'use strict';
 const lobby=byId('lobby');
+const onlineResumeKey='sob-online-resume-v1';
 const netActions={KeyJ:'buffer',Space:'jump',KeyK:'evade',KeyL:'use',KeyI:'ultimate'};
 class OnlineDuo{
  constructor(){
@@ -7,6 +8,26 @@ class OnlineDuo{
   this.picks=[0,1];this.votes=[false,false];this.link=null;this.number=0;
  }
  get guest(){return this.running&&!this.host}
+ savedGuest(){
+  try{const r=JSON.parse(sessionStorage.getItem(onlineResumeKey));return r&&r.host===false&&/^\d{4}$/.test(r.code)?r:null}catch{return null}
+ }
+ rememberSession(){
+  if(!this.active||!this.running)return;
+  try{sessionStorage.setItem(onlineResumeKey,JSON.stringify({host:!!this.host,code:this.link.code}))}catch{}
+ }
+ forgetSession(){try{sessionStorage.removeItem(onlineResumeKey)}catch{}}
+ restoreGuest(){
+  const r=this.savedGuest();if(!r||this.active)return false;
+  this.restoring=true;this.open();byId('roomPin').value=r.code;this.join(false);return true;
+ }
+ restoreHost(code){
+  if(this.active||!/^\d{4}$/.test(code)||!game.partner||!(lanMode||emulatorMode||internetEnabled))return false;
+  this.restoring=true;this.host=true;this.active=true;this.running=true;this.frozen=true;
+  this.picks=[game.pick,game.p2];this.votes=[true,true];this.open();
+  byId('roomForm').hidden=true;byId('roomTeam').hidden=true;this.roomCode(code);
+  this.note('Partie restaurée. Reconnexion du partenaire…');this.link=new DuoLink(true,code,this);this.link.resuming=true;
+  this.lastMessage=performance.now();this.link.open();this.timer=setInterval(()=>this.heartbeat(),900);return true;
+ }
  note(text){byId('netMessage').textContent=text}
  open(){
   byId('roomForm').hidden=!(lanMode||emulatorMode||internetEnabled);
@@ -18,6 +39,7 @@ class OnlineDuo{
  }
  join(host){
   if(this.active)return;
+  if(!this.restoring)this.forgetSession();
   const code=host?makeRoomCode():byId('roomPin').value.trim();
   if(!/^\d{4}$/.test(code)){this.note('Saisis les 4 chiffres du code.');return}
   if(!window.RTCPeerConnection){this.note('WebRTC indisponible sur ce navigateur.');return}
@@ -66,12 +88,12 @@ class OnlineDuo{
   else if(Number.isInteger(id)&&roster[id]&&id!==this.picks[1-i]&&!this.votes[i])this.picks[i]=id;
   this.link.send(['team',this.picks,this.votes]);this.team();
   if(this.votes.every(Boolean)){
-   game.practice=true;game.duo=true;[game.pick,game.p2]=this.picks;
+   game.practice=true;game.duo=true;[game.pick,game.p2]=this.picks;clearLive(game);
    game.start(1);this.running=true;this.begin();
   }
  }
  begin(){
-  keys.clear();cancelTouches();lastMenu='';lobby.close();this.frozen=false;
+  keys.clear();cancelTouches();lastMenu='';lobby.close();this.frozen=false;this.restoring=false;this.rememberSession();
   byId('netPing').hidden=false;this.lastSnap=-Infinity;this.lastAxes=-Infinity;
   if(this.host)this.snapshot(true);
  }
@@ -88,7 +110,7 @@ class OnlineDuo{
   if(this.link.connected){
    if(now-this.lastMessage>4500){this.link.recover();return}
    this.link.send(['ping',now]);
-  }else if(!this.host&&((this.admissionWaitUntil&&now>this.admissionWaitUntil)||(!this.admissionWaitUntil&&now-this.lastMessage>23000)))this.failed('Hôte indisponible. Rejoins son salon avec le même code.');
+  }else if(!this.host&&((this.admissionWaitUntil&&now>this.admissionWaitUntil)||(!this.admissionWaitUntil&&now-this.lastMessage>70000)))this.failed('Hôte indisponible. Rejoins son salon avec le même code.');
  }
  interrupted(){
   this.frozen=true;keys.clear();cancelTouches();this.remote={...quiet};
@@ -102,9 +124,14 @@ class OnlineDuo{
   settings.close();musicDialog.close();if(!lobby.open)lobby.showModal();
  }
  failed(reason){
+  if(this.restoring&&this.host&&this.running){
+   clearInterval(this.timer);this.link?.close();Object.assign(this,new OnlineDuo());this.forgetSession();
+   if(game.mode==='play')pause();saveLive(true);this.open();this.note(reason+' La partie est conservée sur cet écran.');return;
+  }
   this.leave(false);this.open();this.note(reason);
  }
  leave(notify=true){
+  this.forgetSession();this.restoring=false;
   if(this.active){
    clearInterval(this.timer);
    if(notify)this.link.send(['bye']);

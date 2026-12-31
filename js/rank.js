@@ -1,7 +1,7 @@
 'use strict';
 let scoreScope='local',scorePage=0,rankOffer=null,rankConfirm=false,rankBusy=false,rankStatus='',rankBoard=null,rankLoading=false,rankBackend=null,rankPending=null;
 const rankBoardUrl='https://raw.githubusercontent.com/serkanlelion/StreetsOfBeasts/main/scores.json';
-try{rankPending=JSON.parse(localStorage.getItem('sob-rank-pending'))}catch{}
+try{rankPending=JSON.parse(localStorage.getItem('sob-rank-pending'));const saved=JSON.parse(localStorage.getItem('sob-rank-offer'));if(saved?.entry&&saved.proof?.ops?.length)rankOffer=saved}catch{}
 const rankRows=()=>rankBoard?.[scoreMode]||[];
 const rankPageCount=()=>Math.max(1,Math.ceil(rankRows().length/10));
 function rankChangeScope(){scoreScope=scoreScope==='local'?'world':'local';scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
@@ -49,6 +49,7 @@ async function packProof(proof){
 }
 function offerRank(entry,proof){
  rankOffer=proof?{entry:{...entry},proof}:null;rankConfirm=false;
+ try{if(rankOffer)localStorage.setItem('sob-rank-offer',JSON.stringify(rankOffer));else localStorage.removeItem('sob-rank-offer')}catch{}
  if(!proof)rankStatus='Pour publier : commence une nouvelle partie complète, sans reprise de sauvegarde.';
  else rankStatus='';
 }
@@ -63,7 +64,7 @@ async function publishRank(){
   const ticket=phoneToken()+phoneToken().slice(0,8);
   await api.db.set(api.ref,{ticket,at:api.stamp(),initials:entry.initials,score:entry.score,mode:entry.mode,version:rankOffer.proof.v,tape});
   rankPending={ticket,at:Date.now()};try{localStorage.setItem('sob-rank-pending',JSON.stringify(rankPending))}catch{}
-  rankOffer=null;rankStatus='Partie envoyée. Résultat après vérification (quelques minutes ou plus).';scoreScope='world';scorePage=0;fetchRankBoard();
+  rankOffer=null;try{localStorage.removeItem('sob-rank-offer')}catch{}rankStatus='Partie envoyée. Résultat après vérification (quelques minutes ou plus).';scoreScope='world';scorePage=0;fetchRankBoard();
  }catch(e){rankStatus=e.message?.includes('PERMISSION_DENIED')?'Envoi refusé. Attends avant de réessayer.':String(e.message||'Envoi impossible').slice(0,110)}
  finally{rankBusy=false;lastMenu=''}
 }

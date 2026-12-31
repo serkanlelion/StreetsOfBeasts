@@ -15,7 +15,8 @@ async function localRoom(s){
   return res.json();
  }
  if(s.host){
-  for(let i=0;;i++){try{await post('create',s.ticket);break}catch(e){if(i>=5)throw e;s.code=makeRoomCode()}}
+  if(s.resuming){const saved=await post('pulse');if(saved.left||!saved.ticket)throw Error('Salon expiré');}
+  else for(let i=0;;i++){try{await post('create',s.ticket);break}catch(e){if(i>=5)throw e;s.code=makeRoomCode()}}
   s.owner.roomCode(s.code);
  }else await post('join',s.ticket);
  let stop=false,timer;
@@ -61,12 +62,16 @@ async function cloudRoom(s){
   if(!closed)listenRoom();
  };
  if(s.host){
-  for(let i=0;;i++){
+  if(s.resuming){
+   const saved=(await db.get(root)).val();
+   if(!saved||saved.host!==uid||!saved.guest||saved.left)throw Error('Salon expiré');
+   await db.set(at('pulse'),stamp());
+  }else for(let i=0;;i++){
    try{await db.set(root,{host:uid,created:stamp(),pulse:stamp()});break}
    catch(e){if(i>=5)throw e;s.code=makeRoomCode();root=db.ref(database,'rooms/'+s.code)}
   }
   s.owner.roomCode(s.code);
-  disconnect=db.onDisconnect(root);await disconnect.remove();
+  // Expiry is enforced by the 90-second heartbeat rule; deliberate leave still removes the room.
   listenRoom();
   beat=setInterval(()=>db.set(at('pulse'),stamp()).catch(e=>{if(!closed)s.fail(e)}),25000);
  }else{

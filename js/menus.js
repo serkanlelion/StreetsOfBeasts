@@ -64,7 +64,7 @@ byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,scoreScope,scorePage,rankOffer?.entry.id,rankConfirm,rankBusy,rankLoading,rankStatus,rankPageCount(),displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,!!liveRecord,online.savedGuest?.()?.code||'',g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,scoreScope,scorePage,rankOffer?.entry.id,rankConfirm,rankBusy,rankLoading,rankStatus,rankPageCount(),displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
@@ -100,14 +100,19 @@ function syncMenu(g,pad){
     }
    }
   }
- }else if(g.mode==='start'){add(nav,'startGame',mobileUI?'Démarrer ›':'Appuyez sur Start ›',beginIntro,'primary startPrompt');if(phoneAvailable&&(!mobileUI||tvDevice))add(nav,'tvMode','Mode TV',startTV,'menu')}else if(g.mode==='intro'||readingScene(g)){
+ }else if(g.mode==='start'){
+  add(nav,'startGame',online.savedGuest?.()?'Reconnexion au duo ›':liveRecord?'Reprendre la partie ›':mobileUI?'Démarrer ›':'Appuyez sur Start ›',beginIntro,'primary startPrompt');
+  if(liveRecord||online.savedGuest?.())add(nav,'startHome','Menu principal',()=>{online.forgetSession?.();noteLiveInactive();homeScreen()},'menu startHome');
+  if(phoneAvailable&&(!mobileUI||tvDevice))add(nav,'tvMode','Mode TV',startTV,'menu')
+ }else if(g.mode==='intro'||readingScene(g)){
   if(readingScene(g))add(nav,'readFilm',(pad?padLabel('pause'):'P')+'   •   '+(g.filmHeld?'Reprendre ▶':'Pause Ⅱ'),pause,'skip');
   add(nav,'skip',(pad?padLabel('ok'):'Entrée')+'   •   Passer ▶',skipFilm,'skip');
  }else if(g.mode==='title'){
   const box=block(nav,'stack home');
   const saved=checkpoint();
   add(box,'start',saved?'Nouvelle partie   ▶':'Jouer   ▶',confirmPlay,'primary');
-  if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
+  if(liveRecord)add(box,'saved',exactResumeLabel(),()=>action('KeyN'));
+  else if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
   const row=block(box,'row');options(row);music(row);add(row,'records','Scores',()=>openScores());
   if(!phoneHost.active)add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
   add(nav,'replay','↻   Revoir l’intro',beginIntro,'menu');
