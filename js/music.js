@@ -4,7 +4,7 @@ const tracks=['Menu','Character Select',...campaign.map(c=>'level '+c.index),'Bo
 const trackURL=name=>'musique/final/'+encodeURIComponent(name)+'.mp3';
 function cue(g){
  switch(g.mode){
-  case 'start':case 'intro':case 'title':return 'Menu';
+  case 'scores':case 'start':case 'intro':case 'title':return 'Menu';
   case 'select':return 'Character Select';
   case 'lose':case 'fall':return 'Game Over';
   case 'choice':case 'win':return 'Stage Clear';

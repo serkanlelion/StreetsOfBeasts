@@ -61,13 +61,14 @@ class PhoneHost{
   s.packet=p;
  }
  healthy(i){const s=this.slots[i];return !!s.packet&&performance.now()-s.received<1200}
+ required(i){const h=game.team[i];return this.expected[i]&&(!h||h.hp||h.credits>0)}
  monitorPads(){
   if(!this.active)return;
-  const blocked=this.expected.map((v,i)=>v&&!this.healthy(i));
+  const blocked=this.expected.map((v,i)=>this.required(i)&&!this.healthy(i));
   if(blocked.some(Boolean)&&game.mode==='play'){pause();this.autoPaused=true;}
   const lost=blocked.map((v,i)=>v?'J'+(i+1):null).filter(Boolean);
   padStatus.hidden=!this.active;
-  padStatus.textContent=lost.length?'Manette '+lost.join(' / ')+' déconnectée · pause':this.slots.map((s,i)=>s.uid?'J'+(i+1)+' '+(this.healthy(i)?'●':'○'):'').filter(Boolean).join('   ');
+  padStatus.textContent=lost.length?'Manette '+lost.join(' / ')+' déconnectée · pause':this.slots.map((s,i)=>s.uid?'J'+(i+1)+' '+(this.healthy(i)?'●'+(Number.isInteger(s.packet?.battery)?' '+s.packet.battery+' %':''):'○'):'').filter(Boolean).join('   ');
   padStatus.classList.toggle('lost',!!lost.length);
   for(let i=0;i<2;i++){
    const healthy=this.healthy(i);
@@ -90,7 +91,7 @@ class PhoneHost{
   for(const i of [0,1]){
    const el=byId('padSlotStatus'+(i+1));if(!el)continue;
    const s=this.slots[i],r=this.pair?.slots?.[i+1];
-   el.textContent=s.uid?(this.healthy(i)?'Connectée':'Déconnectée · autorisée'):r?.request?'Demande '+r.request.nonce.slice(-4):'Disponible';
+   el.textContent=s.uid?(this.healthy(i)?'Connectée'+(Number.isInteger(s.packet?.battery)?' · '+s.packet.battery+' %':''):'Déconnectée · autorisée'):r?.request?'Demande '+r.request.nonce.slice(-4):'Disponible';
   }
   byId('phonePlay').disabled=!this.healthy(0)&&!this.healthy(1);
  }
@@ -156,7 +157,12 @@ class PhoneHost{
    const s=this.slots[i];if(!s.uid)continue;
    const available=this.healthy(i),p=available?s.packet:{x:0,y:0,hit:false},edges=new Set(s.edges);s.edges.clear();
    if(!available){if(mode==='play'){if(i===0){c.x=c.y=0;c.punch=false}else c.p2={x:0,y:0,punch:false}}continue}
-   if(mode==='play'){
+   if(mode==='scores'&&i===0){scoreControl(this.menuDir(i,now),edges.has('c')||edges.has('a')||edges.has('p'),edges.has('r'));continue}
+   if(['play','fall','lose'].includes(game.mode)){
+    if(i===1&&game.joinPick!==null){joinCommand(this.menuDir(i,now),edges.has('c')||edges.has('a')||edges.has('p'),edges.has('r'));continue}
+    if(edges.has('p')&&arcadeStart(i))continue;
+   }
+   if(game.mode==='play'){
     const slot=i===0?game:game.partner;if(!slot)continue;
     if(edges.has('p')||edges.has('r')){pause();return}
     if(i===0){c.x=p.x;c.y=p.y;c.punch=p.hit}else c.p2={x:p.x,y:p.y,punch:p.hit};
@@ -167,7 +173,7 @@ class PhoneHost{
      if(dir)choose(i===1?'p2':'pick',Math.sign(dir));
      if(i===0&&back)homeScreen();else if(i===0&&(ok||edges.has('p')))confirmPlay();
     }else if(i===0){
-     if(mode==='pause'&&this.expected.some((v,j)=>v&&!this.healthy(j)))continue;
+     if(mode==='pause'&&this.expected.some((v,j)=>this.required(j)&&!this.healthy(j)))continue;
      if(mode==='pause'&&edges.has('p')&&!settings.open&&!musicDialog.open){pause();return}
      if(settings.open||musicDialog.open){padMenu(dir,ok,back||edges.has('p'));continue}
      if(readingScene(game)){if(edges.has('p'))pause();else if(ok||back)skipFilm();continue}

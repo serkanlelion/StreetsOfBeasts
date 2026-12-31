@@ -125,6 +125,7 @@ class OnlineDuo{
    game.partner[netActions[name]]=.18;return;
   }
   if(settings.open||musicDialog.open)return;
+  if(name==='continue2'){if(game.continuePlayer(1))this.snapshot(true);return}
   if(name==='pause'&&(game.mode==='play'||readingScene(game)&&!game.filmHeld))pause();
   else if(name==='resume'&&(game.mode==='pause'||readingScene(game)&&game.filmHeld))pause();
   else if(name==='skip'&&readingScene(game))skipFilm();

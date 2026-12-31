@@ -17,6 +17,9 @@ function rememberSeat(){
 function forgetSeat(){remembered=null;try{localStorage.removeItem(rememberKey)}catch{}updateRelease()}
 function updateRelease(){by('padRelease').hidden=!remembered||stage!=='idle';if(remembered)by('padRelease').textContent='Libérer ma place J'+remembered.seat}
 updateRelease();
+let batteryLevel=null;
+if(typeof navigator.getBattery==='function')navigator.getBattery().then(b=>{const refresh=()=>{batteryLevel=Math.round(b.level*100);dirty=true;updateBatteryLabel()};refresh();b.addEventListener('levelchange',refresh)}).catch(()=>{});
+function updateBatteryLabel(){by('padBattery').textContent=batteryLevel===null?'':'▣ '+batteryLevel+' %';by('padBattery').hidden=batteryLevel===null}
 let state={x:0,y:0,hit:false,...Object.fromEntries(phoneFields.map(k=>[k,0]))};
 const pointers=new Map(),analog={x:0,y:0};
 let digitalLatch=null,digitalUntil=0,digitalTimer;
@@ -35,7 +38,7 @@ async function send(){
  if(stage!=='play'||!connected||pending)return;
  const now=performance.now();if(now-lastWrite<39||!dirty&&now-lastWrite<420)return;
  pending=true;dirty=false;lastWrite=now;
- const packet={...state,seq:++seq,at:api.stamp()};
+ const packet={...state,seq:++seq,at:api.stamp(),...(batteryLevel===null?{}:{battery:batteryLevel})};
  try{localStorage.setItem('sob-phone-seq',String(seq))}catch{}
  try{await api.db.set(api.db.child(slotRef,'state'),packet)}
  catch(e){

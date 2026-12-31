@@ -19,7 +19,7 @@ class District extends Combat{
   for(const k of localFields)[this[k],p[k]]=[p[k],this[k]];
  }
  save(won=false){
-  this.point={chapter:this.chapter,stage:this.stage,pick:this.pick,p2:this.p2,duo:this.duo,score:this.score,practice:this.practice};
+  this.point={chapter:this.chapter,stage:this.stage,pick:this.pick,p2:this.p2,duo:this.duo,score:this.score,practice:this.practice,...this.continuation()};
   if(this.chapter===8&&this.stage===7&&this.wave===1&&!won)this.point.officeCleared=true;
   if(won){
    if(this.chapter<campaign.length){this.point.chapter++;this.point.stage=0}
@@ -32,7 +32,7 @@ class District extends Combat{
   this.elapsed=0;this.recovered=false;this.traps=[];this.rider=null;this.pass=0;this.nextTrap=1.2;
   this.ride=this.zones[stage].hazard==='^'?{duration:stage===7?13:10,arrived:false,beat:0}:null;
   for(const h of this.team){
-   if(!h.hp){act(h,'idle');h.hp=Math.ceil(h.maxHp*.55);h.grace=1}
+   if(!h.hp){act(h,'ko');h.age=1.2}
    h.x=clamp(h.x,this.cam+90,this.cam+W-90);
   }
   if([0,4,7].includes(stage))this.save();

@@ -1,0 +1,83 @@
+'use strict';
+const scoreKey='streetsOfBeasts-records-v1';
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+let scoreEntry=null,scoreMode='solo',scoreCursor=0;
+function scoreRecords(){
+ try{const a=JSON.parse(localStorage.getItem(scoreKey));if(Array.isArray(a))return a.filter(x=>x&&Number.isFinite(x.score)&&x.score>=0&&/^[A-Z0-9]{3}$/.test(x.initials)&&['solo','duo'].includes(x.mode)).slice(0,30)}catch{}
+ return [];
+}
+function eligibleScore(g){return !g.practice&&!online.active&&g.score>0&&!scoreRecords().some(r=>r.id===g.runId)}
+function openScores(finished=false){
+ if(online.active){homeScreen();return}
+ scoreMode=game.duo?'duo':'solo';scoreCursor=0;
+ scoreEntry=finished&&eligibleScore(game)?{id:game.runId,score:game.score,mode:scoreMode,initials:'AAA',stage:game.chapter,completed:game.mode==='ending',heroes:game.team.map(h=>h.profile.name).join(' + ')}:null;
+ game.mode='scores';keys.clear();cancelTouches();lastMenu='';
+}
+function shiftScoreLetter(i,d){
+ if(!scoreEntry)return;
+ const a=scoreEntry.initials.split('');a[i]=alphabet[(alphabet.indexOf(a[i])+d+alphabet.length)%alphabet.length];scoreEntry.initials=a.join('');scoreCursor=i;lastMenu='';
+}
+function saveScore(){
+ if(!scoreEntry)return;
+ const records=scoreRecords().filter(r=>r.id!==scoreEntry.id);records.push({...scoreEntry});
+ const sorted=records.sort((a,b)=>b.score-a.score);
+ try{localStorage.setItem(scoreKey,JSON.stringify(['solo','duo'].flatMap(mode=>sorted.filter(r=>r.mode===mode).slice(0,10))))}catch{}
+ scoreEntry=null;lastMenu='';
+}
+function scoreControl(dir,ok,back){
+ if(back){if(scoreEntry){scoreEntry=null;lastMenu=''}else homeScreen();return}
+ if(!scoreEntry){if(dir){scoreMode=scoreMode==='solo'?'duo':'solo';lastMenu=''}if(ok)homeScreen();return}
+ if(Math.abs(dir)===1){scoreCursor=(scoreCursor+Math.sign(dir)+4)%4;lastMenu=''}
+ if(Math.abs(dir)===2&&scoreCursor<3)shiftScoreLetter(scoreCursor,dir<0?1:-1);
+ if(ok){if(scoreCursor===3)saveScore();else{scoreCursor++;lastMenu=''}}
+}
+function arcadeStart(seat){
+ if(online.guest){if(!game.partner?.hero.hp&&game.partner?.hero.credits>0&&['play','fall','lose'].includes(game.mode)){online.request('continue2');return true}return false}
+ if(!['play','fall','lose'].includes(game.mode))return false;
+ if(game.canContinue(seat)){game.continuePlayer(seat);return true}
+ if(seat===1&&!game.partner&&!online.active&&game.mode==='play'){
+  if(game.joinPick===null)game.openJoin();else finishJoin();return true;
+ }
+ return false;
+}
+function finishJoin(){
+ if(game.joinPlayer()){if(phoneHost.active)phoneHost.expected[1]=phoneHost.healthy(1);lastMenu='';return true}
+ return false;
+}
+function joinCommand(dir,ok,cancel){
+ if(game.mode!=='play'||game.joinPick===null)return false;
+ if(cancel)game.closeJoin();else if(dir)game.chooseJoin(Math.sign(dir));else if(ok)finishJoin();
+ return true;
+}
+function drawScores(g){
+ rect(0,0,W,H,'#100d2b');glow(640,255,620,'#323064aa');
+ label('TABLEAU DES SCORES',640,78,59,gold,'center',7);
+ label(scoreMode==='solo'?'SOLO':'DUO  /  SCORE COMMUN',640,127,23,ice,'center');
+ const rows=scoreRecords().filter(r=>r.mode===scoreMode).sort((a,b)=>b.score-a.score).slice(0,10);
+ label('RANG',185,183,18,ice);label('JOUEUR',320,183,18,ice);label('COMBATTANTS',485,183,18,ice);label('POINTS',1084,183,18,ice,'right');
+ rows.slice(0,scoreEntry?6:10).forEach((r,i)=>{
+  const y=219+i*35;slab(161,y-20,955,31,i%2?'#2a234b':'#1b1736',8);
+  label(String(i+1).padStart(2,'0'),201,y,23,i===0?gold:paper);
+  label(r.initials,340,y,23,paper);label(r.heroes||'',485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,gold,'right');
+ });
+ if(!rows.length)label('AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
+ if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
+ else label('Classement local sur cet appareil',640,635,18,paper,'center');
+}
+function drawArcadeHUD(g){
+ if(!['play','fall','lose'].includes(g.mode))return;
+ if(g.joinPick!==null){
+  slab(435,19,390,130,'#100b29ef',13);
+  label('J2  /  CHOISIS TON HÉROS',631,42,19,ice,'center');
+  const p=roster[g.joinPick];sprite(p.skin,0,492,120,1,77/atlas[p.skin][0][5]);
+  label('‹  '+p.name+'  ›',641,83,27,p.color,'center',3);
+  label('START / VALIDER',641,116,17,gold,'center');
+ }else if(!g.partner&&g.mode==='play'){
+  label('J2 : START POUR REJOINDRE',630,47,19,ice,'center',4);
+ }
+ for(const [i,h] of g.team.entries()){
+  const x=i?640:236;
+  slab(x-64,i?104:138,128,24,'#100b29e8',5);label('CRÉDITS '+(h.credits??ARCADE_CREDITS),x,i?116:150,17,gold,'center');
+  if(!h.hp&&h.credits===0)label('ÉLIMINÉ',i?625:236,73,18,red,'center',4);
+ }
+}

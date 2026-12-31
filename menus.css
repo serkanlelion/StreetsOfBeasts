@@ -24,6 +24,10 @@ dialog button,dialog input{scroll-margin:64px 8px}
 #nav button:hover,#nav button:focus-visible{outline:solid .23cqw #fff9db;background:#56fff0;color:#100c27;border-color:#0f899f}
 #nav .stack{position:absolute;display:grid;gap:1cqw;text-align:center}
 #nav .home{width:37%;left:10.65%;top:66%}
+#nav .scoreActions{position:absolute;left:20%;right:20%;bottom:3%;gap:1cqw}
+#nav .scoreActions button{min-width:8cqw}
+#nav .continueOne,#nav .continueTwo{position:absolute;top:8%;font-size:1.18cqw;min-height:2.35cqw;color:#ffdc60;padding:.3cqw 1cqw}
+#nav .continueOne{left:8.8%;width:19.5%}#nav .continueTwo{left:38%;width:22%}
 #nav .row{display:flex;gap:1cqw;justify-content:center}
 #nav .row button{flex:1;white-space:nowrap;font-size:1.29cqw}
 #nav .finish{width:42%;left:29%;top:70.3%}

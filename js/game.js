@@ -1,5 +1,6 @@
 'use strict';
 const END_DURATION=22.5;
+const ARCADE_CREDITS=3;
 const inEpilogue=g=>g.mode==='ending'&&g.time<END_DURATION;
 const readingScene=g=>g.mode==='showdown'||inEpilogue(g);
 const showdownCuts={trigger:7.94,coffre:9.16,reveal:14.28,duel:18.46,end:21.085};
@@ -42,14 +43,14 @@ class Game extends District{
  constructor(pick=0){
   super();
   this.filmHeld=false;this.sceneAge=0;this.brassTime=null;
-  this.duo=false;this.p2=1;this.partner=null;this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;
+  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;
   this.held=null;this.items=[];this.shots=[];this.jump=0;this.use=0;this.noticeTime=0;
   this.mode='title';this.time=0;this.stage=0;this.cam=0;this.hero=fighter('lion',225,550);
-  this.chapter=1;this.zones=level;this.pick=pick;const h=this.hero;h.profile=roster[pick];h.hp=h.maxHp=h.profile.hp;h.fury=0;this.ultimate=0;this.rear=0;this.second=null;
+  this.chapter=1;this.zones=level;this.pick=pick;const h=this.hero;h.profile=roster[pick];h.hp=h.maxHp=h.profile.hp;h.fury=0;h.credits=ARCADE_CREDITS;this.ultimate=0;this.rear=0;this.second=null;
   this.enemies=[];this.fx=[];this.shake=0;this.freeze=0;this.score=0;this.hits=0;this.chain=0;
   this.wave=0;this.next=0;this.clear=false;this.buffer=0;this.evade=0;this.lock=0;this.kills=0;
  }
- start(chapter=this.chapter,stage=0,score=0,walkIn=stage===0){
+ start(chapter=this.chapter,stage=0,score=0,walkIn=stage===0,carry=null){
   const {duo,p2,practice}=this;
   Object.assign(this,new Game(this.pick),{duo,p2,practice,score});this.mode='play';
   this.chapter=chapter;this.zones=campaign[chapter-1].zones;
@@ -60,19 +61,55 @@ class Game extends District{
   }
   this.items=this.zones.flatMap((zone,i)=>zone.items.map(([pickup,x,y])=>({pickup,x:i*W+x,y})));
   this.props=this.zones.flatMap((zone,i)=>zone.props.map(o=>({...o,x:i*W+o.x})));
+  if(carry){this.runId=carry.runId||this.runId;for(const [i,h] of this.team.entries()){h.credits=clamp(Number.isInteger(carry.credits?.[i])?carry.credits[i]:ARCADE_CREDITS,0,ARCADE_CREDITS);if(carry.alive?.[i]===false){h.hp=0;act(h,'ko');h.age=1.2}}}
   this.enter(stage);
   this.entrance=walkIn?1.12:0;
-  if(this.entrance)for(const h of this.team){h.x-=340;act(h,'walk')}
+  if(this.entrance)for(const h of this.team)if(h.hp){h.x-=340;act(h,'walk')}
  }
  resume(c){
   this.pick=c.pick;this.p2=c.p2;this.duo=c.duo;this.practice=c.practice;
-  this.start(c.chapter,c.stage,c.score,c.stage===0);
+  this.start(c.chapter,c.stage,c.score,c.stage===0,c);
   if(c.choice){this.mode='choice';this.save(true)}
   else if(c.officeCleared&&c.chapter===8&&c.stage===7){
    this.wave=1;this.save();this.spawn(true);
   }
  }
- confront(){
+ continuation(){
+  return {runId:this.runId,credits:this.team.map(h=>h.credits),alive:this.team.map(h=>!!h.hp)};
+ }
+ openJoin(){
+  if(this.mode!=='play'||this.duo||this.partner||this.joinPick!==null)return false;
+  this.joinPick=(this.pick+1)%roster.length;this.joinPending=12;sound.play('pickup');return true;
+ }
+ chooseJoin(delta){
+  if(this.joinPick===null)return;
+  do{this.joinPick=(this.joinPick+delta+roster.length)%roster.length}while(this.joinPick===this.pick);
+  this.joinPending=12;sound.play('pickup');
+ }
+ closeJoin(){this.joinPick=null;this.joinPending=0}
+ joinPlayer(){
+  if(this.mode!=='play'||this.duo||this.joinPick===null||this.joinPick===this.pick)return false;
+  const pick=this.joinPick;this.closeJoin();this.duo=true;this.p2=pick;
+  this.partner=new Game(pick);const h=this.partner.hero,other=this.hero;
+  h.two=true;h.x=clamp(other.x-145,this.cam+90,this.cam+W-90);
+  h.y=clamp(other.y+65,TOP,BOTTOM);h.face=other.face;
+  h.grace=2;h.joinAge=.7;act(h,'walk');
+  if(this.entrance)h.x-=340*this.entrance/1.12;
+  // Preserve every active enemy, item, health value and camera position.
+  // Additional waves scale for two only after joining.
+  this.save();sound.play('go');return true;
+ }
+ canContinue(i){
+  const h=this.team[i];return !!h&&!h.hp&&h.credits>0&&(this.mode==='play'||this.mode==='fall'||this.mode==='lose');
+ }
+ continuePlayer(i){
+  if(!this.canContinue(i))return false;
+  const slot=i?this.partner:this,h=slot.hero,other=this.team[1-i];
+  h.credits--;h.hp=h.maxHp;h.fury=0;h.grace=2.1;h.z=h.vx=h.delay=h.flash=h.link=h.step=0;h.down=false;h.kick=false;h.joinAge=.7;h.x=clamp(other?.hp?other.x-105:this.cam+170,this.cam+90,this.cam+W-90);h.y=clamp(other?.hp?other.y+60:550,TOP,BOTTOM);
+  for(const k of ['buffer','evade','jump','use','rear','ultimate'])slot[k]=0;
+  act(h,'idle');this.mode='play';this.fallen=0;this.save();sound.play('go');return true;
+ }
+ confront(){this.closeJoin();
   this.sceneAge=0;this.filmHeld=false;this.mode='showdown';
   this.shots=[];this.fx=[];this.traps=[];this.shake=0;this.save();
   for(const slot of [this,this.partner])if(slot){
@@ -275,6 +312,7 @@ class Game extends District{
  }
  update(dt,input){
   if(this.mode==='pause'||(readingScene(this)&&this.filmHeld))return;
+  if(this.joinPick!==null&&(this.mode!=='play'||(this.joinPending-=dt)<=0))this.closeJoin();
   if(this.mode==='showdown'){
    const previous=this.sceneAge;
    this.sceneAge=Math.max(previous,this.brassTime?.()??previous+dt);
@@ -307,7 +345,7 @@ class Game extends District{
    const step=Math.min(this.entrance,dt);
    this.entrance-=step;
    for(const h of group){
-    tickFighter(h,dt);move(h,340*step/1.12,0);
+    tickFighter(h,dt);if(!h.hp)continue;move(h,340*step/1.12,0);
     if(!this.entrance)act(h,'idle');
    }
    return;
@@ -315,7 +353,7 @@ class Game extends District{
   this.lock=Math.max(0,this.lock-dt);
   for(const member of group){
    const other=member!==group[0];if(other)this.swap();
-   const h=this.hero;tickFighter(h,dt);
+   const h=this.hero;tickFighter(h,dt);h.joinAge=Math.max(0,(h.joinAge||0)-dt);
    if(h.mode==='attack')h.age+=dt*(h.profile.rate-1);
    for(const k of ['buffer','evade','use','jump','noticeTime','ultimate','rear'])this[k]=Math.max(0,this[k]-dt);
    h.link=Math.max(0,(h.link||0)-dt);
@@ -367,7 +405,7 @@ class Game extends District{
   if(!this.enemies.length&&!this.clear&&!this.rider&&(!this.zones[this.stage].rest||this.elapsed>1.3)){
    if(this.ride&&!this.ride.arrived&&this.wave===this.zones[this.stage].waves.length-1)return;
    if(this.stage===this.zones.length-1&&this.wave===this.zones[this.stage].waves.length-1){this.bonus=1000+Math.round(group.reduce((sum,h)=>sum+h.hp/h.maxHp,0)*1000/group.length);
-    this.score+=this.bonus;this.save(true);this.mode='win';this.traps=[];return}
+    this.score+=this.bonus;this.closeJoin();this.save(true);this.mode='win';this.traps=[];return}
    if(this.wave+1<this.zones[this.stage].waves.length){
     this.next+=dt;
     if(this.next>=.78){

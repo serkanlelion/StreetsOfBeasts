@@ -40,7 +40,7 @@ let ready=false,usingPad=false;
 function pause(){
  if(net?.guest){keys.clear();cancelTouches();net.request(game.mode==='pause'||game.filmHeld?'resume':'pause');return}
  if(readingScene(game)){game.filmHeld=!game.filmHeld;return}
- if(game.mode==='play')game.mode='pause';
+ if(game.mode==='play'){game.closeJoin();game.mode='pause';}
  else if(game.mode==='pause')game.mode='play';
  keys.clear();game.buffer=game.evade=game.jump=game.use=game.rear=game.ultimate=0;
  if(game.partner)for(const k of ['buffer','evade','jump','use','rear','ultimate'])game.partner[k]=0;
@@ -50,26 +50,31 @@ function confirmPlay(){
  if(net?.guest){
   if(readingScene(game))skipFilm();
   else if(game.mode==='pause')pause();
-  else if(['win','lose'].includes(game.mode))net.request('next');
+  else if(game.mode==='lose')arcadeStart(1);
+  else if(game.mode==='win')net.request('next');
   else if(game.mode==='ending')homeScreen();
   return;
  }
  sound.init();
  if(game.mode==='start')beginIntro();
+ else if(game.mode==='scores')scoreControl(0,true,false);
  else if(game.mode==='pause')pause();
  else if(game.mode==='title'){game.mode='select';game.time=0}
  else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.start();}
  else if(game.mode==='win'){
   if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
-  else game.start(game.chapter+1,0,game.score);
+  else game.start(game.chapter+1,0,game.score,true,game.continuation());
  }
  else if(game.mode==='intro'||readingScene(game))skipFilm();
- else if(game.mode==='lose')game.resume(game.point);
+ else if(game.mode==='lose'){if(!arcadeStart(0)&&!game.team.some(h=>h.credits>0))openScores(true);}
  else if(game.mode==='choice'){game.mode='ending';game.time=0;game.filmHeld=false}
- else if(game.mode==='ending')homeScreen();
+ else if(game.mode==='ending'){if(eligibleScore(game))openScores(true);else homeScreen();}
 }
 function action(k){
  if(!ready||portraitBlocked())return;
+ if(game.mode==='scores'){if(k==='Escape'||k==='KeyT')scoreControl(0,false,true);else if(k==='Enter')scoreControl(0,true,false);else if(k.startsWith('Arrow'))scoreControl(({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2})[k],false,false);else if(scoreEntry&&/^Key[A-Z]$/.test(k)){const a=scoreEntry.initials.split('');if(scoreCursor<3){a[scoreCursor]=k.slice(3);scoreEntry.initials=a.join('');scoreCursor++;lastMenu=''}}return}
+ if(k==='Enter'&&['play','fall','lose'].includes(game.mode)&&arcadeStart(net?.guest?1:0))return;
+ if(k==='KeyP'&&['play','fall','lose'].includes(game.mode)&&!(net?.guest?game.partner?.hero.hp:game.hero.hp)&&arcadeStart(net?.guest?1:0))return;
  if(net?.guest&&game.mode==='play'&&Object.hasOwn(netActions,k)){net.request(k);return}
  if(net?.guest&&(k==='KeyO'||game.mode==='choice'&&k!=='KeyT'))return;
  if(net?.running&&k==='KeyB'&&game.mode!=='pause')return;

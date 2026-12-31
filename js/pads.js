@@ -70,7 +70,8 @@ function setupPads(){
   padPrefs.maps[typeAt(selectedSlot,controllers()[selectedSlot])]={...padDefault};padCapture='';savePads();padPanel();
  };
  settings.addEventListener('close',()=>{padCapture='';focusPad(null)});
- addEventListener('pointerdown',()=>{focusPad(null);usingPad=false},{capture:true});
+ addEventListener('pointerdown',()=>focusPad(null),{capture:true});
+ addEventListener('click',()=>{usingPad=false},{capture:false});
 }
 function mapPad(index,slot,type){
  if(index===9||index===8){padCapture='';padPanel();focusPad(byId('padProfile'));return}
@@ -130,6 +131,11 @@ function readController(p,i){
  padState[i]={pad:p.id,buttons:b,dir,repeat:repeat?now+(dir===prev.dir?145:400):prev.repeat};
  return {i,type,edges,edge,b,x,y,dir:repeat?dir:0,ok:edges[t.ok],cancel:edges[1-t.ok]};
 }
+function localPadSeat(i,count){
+ if(typeof online!=='undefined'&&online.running)return 0;
+ if(typeof phoneHost!=='undefined'&&phoneHost.active){if(phoneHost.healthy(0)&&!phoneHost.healthy(1))return 1;if(phoneHost.healthy(1)&&!phoneHost.healthy(0))return 0;}
+ return count===1&&game.duo?1:i;
+}
 function padCommand(c,count){
  const {i,type,edges,edge,dir,ok,cancel}=c;
  usingPad=true;displayPad=type;
@@ -143,6 +149,13 @@ function padCommand(c,count){
   if(edges[9])pause();else if(ok||cancel)skipFilm();
   return;
  }
+ if(game.mode==='scores'){scoreControl(dir,ok||edges[9],cancel);return}
+ const seat=localPadSeat(i,count);
+ if(['play','fall','lose'].includes(game.mode)){
+  if(seat===1&&game.joinPick!==null&&joinCommand(dir,ok||edges[9],cancel))return;
+  if(edges[9]&&arcadeStart(online.running?(online.guest?1:0):seat))return;
+  if(edges[9]&&seat===1&&['fall','lose'].includes(game.mode))return;
+ }
  if(game.mode==='play'){
   if(edges[9]){pause();return}
   if(typeof online!=='undefined'&&online.running){
@@ -150,7 +163,7 @@ function padCommand(c,count){
     if(edges[padPrefs.maps[type][key]])action(name);
    return;
   }
-  const slot=game.duo&&(count===1||i===1)?game.partner:i===0?game:null;
+  const slot=seat===1?game.partner:game;
   if(!slot)return;
   for(const [key,field] of Object.entries({jump:'jump',punch:'buffer',evade:'evade',use:'use',ultimate:'ultimate'}))
    if(edges[padPrefs.maps[type][key]])slot[field]=.18;
@@ -198,7 +211,7 @@ function input(touch){
   }
   if(game.mode!=='play')continue;
   const hit=!!c.b[padPrefs.maps[c.type].punch];
-  if(game.duo&&!(typeof online!=='undefined'&&online.running)&&(pads.length===1||c.i===1))p2={x:c.x,y:c.y,punch:hit};
+  if(!(typeof online!=='undefined'&&online.running)&&localPadSeat(c.i,pads.length)===1){if(game.partner)p2={x:c.x,y:c.y,punch:hit}}
   else if(!c.i){
    if(c.x||c.y){x=c.x;y=c.y}
    punch=punch||hit;

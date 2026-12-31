@@ -64,7 +64,7 @@ byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
@@ -79,7 +79,17 @@ function syncMenu(g,pad){
  const home=row=>add(row,'home','Menu principal',()=>action('KeyT'));
  const options=row=>add(row,'options','Réglages',openSettings);
  const music=row=>add(row,'tracks','Bande originale',openMusic);
- if(g.mode==='start'){add(nav,'startGame',mobileUI?'Démarrer ›':'Appuyez sur Start ›',beginIntro,'primary startPrompt');if(phoneAvailable&&(!mobileUI||tvDevice))add(nav,'tvMode','Mode TV',startTV,'menu')}else if(g.mode==='intro'||readingScene(g)){
+ if(g.mode==='scores'){
+  const row=block(nav,'row scoreActions');
+  if(scoreEntry){
+   for(let i=0;i<3;i++){const b=add(row,'initial'+i,scoreEntry.initials[i],()=>shiftScoreLetter(i,1),scoreCursor===i?'primary':'');b.setAttribute('aria-label','Initiale '+(i+1)+' : '+scoreEntry.initials[i])}
+   add(row,'scoreSave','Valider',saveScore,scoreCursor===3?'primary':'');
+  }else{
+   add(row,'scoreSolo','Solo',()=>{scoreMode='solo';lastMenu=''},scoreMode==='solo'?'primary':'');
+   add(row,'scoreDuo','Duo',()=>{scoreMode='duo';lastMenu=''},scoreMode==='duo'?'primary':'');
+   add(row,'scoreHome','Retour',homeScreen);
+  }
+ }else if(g.mode==='start'){add(nav,'startGame',mobileUI?'Démarrer ›':'Appuyez sur Start ›',beginIntro,'primary startPrompt');if(phoneAvailable&&(!mobileUI||tvDevice))add(nav,'tvMode','Mode TV',startTV,'menu')}else if(g.mode==='intro'||readingScene(g)){
   if(readingScene(g))add(nav,'readFilm',(pad?padLabel('pause'):'P')+'   •   '+(g.filmHeld?'Reprendre ▶':'Pause Ⅱ'),pause,'skip');
   add(nav,'skip',(pad?padLabel('ok'):'Entrée')+'   •   Passer ▶',skipFilm,'skip');
  }else if(g.mode==='title'){
@@ -87,7 +97,7 @@ function syncMenu(g,pad){
   const saved=checkpoint();
   add(box,'start',saved?'Nouvelle partie   ▶':'Jouer   ▶',confirmPlay,'primary');
   if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
-  const row=block(box,'row');options(row);music(row);
+  const row=block(box,'row');options(row);music(row);add(row,'records','Scores',()=>openScores());
   if(!phoneHost.active)add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
   add(nav,'replay','↻   Revoir l’intro',beginIntro,'menu');
  }else if(g.mode==='select'){
@@ -101,6 +111,8 @@ function syncMenu(g,pad){
    add(row,'nextTouch','Changer  ›',()=>choose('pick',1));
   }
  }else if(g.mode==='play'){
+  if(!g.hero.hp&&g.hero.credits>0&&!online.guest)add(nav,'continue1','J1 : START / Continuer',()=>arcadeStart(0),'continueOne');
+  if(g.partner&&!g.partner.hero.hp&&g.partner.hero.credits>0)add(nav,'continue2','J2 : START / Continuer',()=>arcadeStart(1),'continueTwo');
   if(touchDeck.hidden)add(nav,'menu',tactile?'Pause':'Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
  }else if(g.mode==='pause'){
   const box=block(nav,'pause'),left=block(box,'');
@@ -124,8 +136,14 @@ function syncMenu(g,pad){
   block(help,'','p').textContent=['Maintiens la frappe à distance pour charger le crochet.','Après un rebond, frappe à nouveau pour enchaîner.','Saisis deux fois pour faire tournoyer un adversaire.'][online.guest?g.p2:g.pick];
   if(!online.guest&&(!g.pick||g.duo&&!g.p2))add(help,'variant',(pad?padLabel('duo'):'O')+'  •  Coup arrière  /  '+(g.backfist?'Revers':'Coude'),()=>action('KeyO'));
  }else if(['win','lose','ending'].includes(g.mode)){
-  if(g.mode==='ending'){add(nav,'home','Menu principal',homeScreen,'menu');if(pad)focusPad(byId('home'));return}
+  if(g.mode==='ending'){add(nav,'home',eligibleScore(g)?'Classement >':'Menu principal',()=>eligibleScore(g)?openScores(true):homeScreen(),'menu');if(pad)focusPad(byId('home'));return}
   const box=block(nav,'stack finish');
+  if(g.mode==='lose'){
+   for(let i=0;i<g.team.length;i++)if(g.canContinue(i)&&!online.guest)add(box,'continue'+(i+1),'Continuer J'+(i+1)+'  /  '+g.team[i].credits+' crédits',()=>arcadeStart(i),'primary');
+   if(online.guest&&g.partner?.hero.credits>0)add(box,'continue2','Continuer J2',()=>arcadeStart(1),'primary');
+   if(!g.team.some(h=>h.credits>0))add(box,'continue','Classement',()=>openScores(true),'primary');
+   add(box,'home','Menu principal',homeScreen);return;
+  }
   add(box,'continue',g.mode==='lose'?'Reprendre   •   Zone 0'+(g.point.stage+1):g.chapter===8?'Ouvrir le coffre   ▶':'Niveau 0'+(g.chapter+1)+'   ▶',confirmPlay,'primary');
   const row=block(box,'row');
   if(g.mode==='lose'&&!online.guest)add(row,'again','Depuis le départ',()=>g.start(g.chapter));

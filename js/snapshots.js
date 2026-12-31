@@ -3,7 +3,7 @@
 const duoWire=(()=>{
  const fields=s=>s.split(' ');
  const scene=fields('chapter stage wave mode pick p2 time elapsed cam score hits shake opening clear entrance next bonus dark filmHeld sceneAge notice noticeTime recovered chain pass');
- const actor=fields('id kind x y face hp mode age walk clock flash grace cool delay maxHp z step fired fury kick link down stun dazed turn targetX targetY tech prep rest recoil bounced scout reverse airTool airThrow tool weapon wear coco contact dx dy dash picking pickupDX pickupDY roll pair backfist charged two offscreen fromSeatX fromSeatY tauntMotion flank attached');
+ const actor=fields('id kind x y face hp mode age walk clock flash grace cool delay maxHp z step fired fury kick link down stun dazed turn targetX targetY tech prep rest recoil bounced scout reverse airTool airThrow tool weapon wear coco contact dx dy dash picking pickupDX pickupDY roll pair backfist charged two offscreen fromSeatX fromSeatY tauntMotion flank attached credits joinAge');
  const path=fields('x y dx dy duration solo');
  const object=fields('x y age dir kind z life face weapon pickup seal content broken wait rx ry power color heavy size ground duration arrived beat type hit flash wobble a skin fired hp');
  const lists=['enemies','items','props','shots','traps','fx'];
@@ -15,7 +15,7 @@ const duoWire=(()=>{
  }
  const person=f=>[pack(f,actor),f.path?pack(f.path,path):null];
  const body=([a,p])=>{
-  const f=unpack(a,actor);
+  const f=unpack(a.length===actor.length-2?[...a,3,0]:a,actor);
   if(!Object.hasOwn(types,f.kind)||!Number.isFinite(f.x)||!Number.isFinite(f.y)||typeof f.mode!=='string')throw Error('Acteur');
   for(const k of ['weapon','tool','airTool'])if(f[k]&&!Object.hasOwn(gear,f[k]))throw Error('Arme');
   if(p)f.path=unpack(p,path);

@@ -92,7 +92,7 @@ function paintFighter(f){
  const hero=f.kind==='lion',boss=isBoss(f),i=f.recoil>0&&f.hp?7:types[f.kind].twin&&f.mode==='dash'?(Math.floor(f.age*12)%2?5:6):pose(f);
  const k=(1+(f.y-550)*.00057)*(f.mode==='leap'?.90:1);
  let x=f.x,y=f.y-(f.z||0),angle=0,sy=1;
- ctx.save();
+ ctx.save();if(f.joinAge>.4)ctx.globalAlpha=clamp((.7-f.joinAge)/.3,.12,1);
  if(f.mode==='thrown'){
   angle=-Math.PI*.53*Math.sin(Math.PI*f.age/.54);
   x-=f.face*90*Math.sin(angle);y-=90*(1-Math.cos(angle));
@@ -297,6 +297,7 @@ function promptBar(txt,x,y,w,time){
  label(txt,x-6,y-2,24,ink,'center');label('▶',x+w/2-33+4*Math.sin(time*6),y-2,22,ink,'center');
 }
 function draw(g,pad){
+ if(g.mode==='scores'){drawScores(g);return}
  if(g.mode==='showdown'){drawShowdown(g);return}
  if(g.mode==='choice'||g.mode==='ending'){outcome(g);return}
  if(g.mode==='start'){drawStart(g.time);return}
@@ -353,7 +354,7 @@ function draw(g,pad){
   ctx.restore();return;
  }
  terrain(g);
- const list=[...g.team,...g.enemies].sort((a,b)=>a.y-b.y);
+ const list=[...g.team.filter(h=>h.hp||h.age<1.15),...g.enemies].sort((a,b)=>a.y-b.y);
  energy(g,false);if(g.partner)energy({...g,hero:g.partner.hero,pick:g.p2},false);
  for(const f of list)if(f.mode==='aim'||f.mode==='leap'){
   const t=f.mode==='aim'?f.age/1.27:(.66+f.age)/1.27;
@@ -384,7 +385,7 @@ function draw(g,pad){
  energy(g,true);if(g.partner)energy({...g,hero:g.partner.hero,pick:g.p2},true);
  for(const e of g.fx)impact(e);
  ctx.restore();
- hud(g,pad);
+ hud(g,pad);drawArcadeHUD(g);
  if(g.mode==='play'){
   actionHints(g,pad);
   if(g.partner)actionHints({...g,hero:g.partner.hero,noticeTime:g.partner.noticeTime,notice:g.partner.notice,target:Game.prototype.target},pad);
@@ -398,8 +399,8 @@ function draw(g,pad){
   }
   ctx.save();ctx.translate(640,312);ctx.rotate(-.057);
   slab(-408,-94,790,171,ink,41);slab(-339,50,680,33,win?ice:red);
-  label(win?'NIVEAU TERMINÉ !':'K.O. !',0,-23,win?69:87,gold,'center');
-  label(win?'BONUS +'+g.bonus+'    •    '+g.score+' POINTS':g.hero.profile.name+' AU TAPIS    •    '+g.score+' POINTS',0,67,20,win?ink:paper,'center');
+  label(win?'NIVEAU TERMINÉ !':g.team.some(h=>h.credits>0)?'K.O. !':'GAME OVER',0,-23,win?69:87,gold,'center');
+  label(win?'BONUS +'+g.bonus+'    •    '+g.score+' POINTS':(g.duo?'ÉQUIPE':g.hero.profile.name)+' AU TAPIS    •    '+g.score+' POINTS',0,67,20,win?ink:paper,'center');
   ctx.restore();
   if(win){
    label(campaign[g.chapter-1].clue,640,449,23,paper,'center',6,'800');
