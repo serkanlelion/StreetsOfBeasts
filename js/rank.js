@@ -16,10 +16,20 @@ async function fetchRankBoard(){
  if(rankLoading)return;
  rankLoading=true;lastMenu='';
  try{
-  const url=phoneEmulator||location.hostname==='serkanlelion.github.io'?'scores.json':rankBoardUrl;
-  const r=await fetch(url+'?v='+Math.floor(Date.now()/30000),{cache:'no-store'});
-  if(!r.ok)throw Error('Classement indisponible');
-  const data=await r.json();if(data.schema!==1)throw Error('Version');
+  // Bot-only score updates do not rebuild branch-published GitHub Pages.
+  // Read the verified main-branch file first; keep the deployed copy as fallback.
+  const urls=phoneEmulator?['scores.json']:location.hostname==='serkanlelion.github.io'?[rankBoardUrl,'scores.json']:[rankBoardUrl];
+  let data;
+  for(const url of urls){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6000);
+   try{
+    const r=await fetch(url+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:controller.signal});
+    if(!r.ok)throw Error('Classement indisponible');
+    const candidate=await r.json();if(candidate.schema!==1)throw Error('Version');
+    data=candidate;break;
+   }catch{}finally{clearTimeout(timeout)}
+  }
+  if(!data)throw Error('Classement indisponible');
   const safe=x=>Array.isArray(x)?x.filter(o=>o&&/^[A-Z0-9]{3}$/.test(o.initials)&&Number.isSafeInteger(o.score)&&o.score>0&&typeof o.heroes==='string'&&o.heroes.length<=32).slice(0,100):[];
   const archives={};for(const [v,b] of Object.entries(data.archives||{}))if(/^\d+$/.test(v)&&Number(v)<SCORING_RULE&&b){archives[v]={solo:safe(b.solo),duo:safe(b.duo)}}
   if(data.scoring<SCORING_RULE)archives[data.scoring]={solo:safe(data.solo),duo:safe(data.duo)};
