@@ -2,7 +2,7 @@
 // Protocole 1. Colonnes fixes, scalaires uniquement. Les profils et les zones restent locaux.
 const duoWire=(()=>{
  const fields=s=>s.split(' ');
- const scene=fields('chapter stage wave mode pick p2 time elapsed cam score hits shake opening clear entrance next bonus dark filmHeld sceneAge notice noticeTime recovered chain pass');
+ const scene=fields('chapter stage wave mode pick p2 time elapsed cam score hits shake opening clear entrance next bonus dark filmHeld sceneAge notice noticeTime recovered chain pass levelTicks speedBonus healthBonus');
  const actor=fields('id kind x y face hp mode age walk clock flash grace cool delay maxHp z step fired fury kick link down stun dazed turn targetX targetY tech prep rest recoil bounced scout reverse airTool airThrow tool weapon wear coco contact dx dy dash picking pickupDX pickupDY roll pair backfist charged two offscreen fromSeatX fromSeatY tauntMotion flank attached credits joinAge');
  const path=fields('x y dx dy duration solo');
  const object=fields('x y age dir kind z life face weapon pickup seal content broken wait rx ry power color heavy size ground duration arrived beat type hit flash wobble a skin fired hp');
@@ -31,7 +31,7 @@ const duoWire=(()=>{
  }
  function decode(d){
   if(!Array.isArray(d)||d.length!==19||d[0]!==1||!Number.isSafeInteger(d[1])||!Number.isSafeInteger(d[2]))throw Error('Version');
-  const g=unpack(d[3],scene);
+  const g=unpack(d[3].length===scene.length-3?[...d[3],Math.round((d[3][6]||0)*120),0,Math.max(0,(d[3][16]||1000)-1000)]:d[3],scene);
   if(!['play','fall','lose','pause','win','choice','showdown','ending'].includes(g.mode)||
    ![g.chapter,g.stage,g.wave,g.pick,g.p2,d[14]].every(Number.isInteger)||!campaign[g.chapter-1]?.zones[g.stage]||
    !roster[g.pick]||!roster[g.p2]||g.pick===g.p2||!Number.isFinite(g.cam)||!Number.isFinite(g.time))throw Error('Scène');

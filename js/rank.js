@@ -15,7 +15,7 @@ async function fetchRankBoard(){
   if(!r.ok)throw Error('Classement indisponible');
   const data=await r.json();if(data.schema!==1)throw Error('Version');
   const safe=x=>Array.isArray(x)?x.filter(o=>o&&/^[A-Z0-9]{3}$/.test(o.initials)&&Number.isSafeInteger(o.score)&&o.score>0&&typeof o.heroes==='string'&&o.heroes.length<=32).slice(0,100):[];
-  rankBoard={solo:safe(data.solo),duo:safe(data.duo),recent:Array.isArray(data.recent)?data.recent:[]};
+  rankBoard={solo:data.scoring===SCORING_RULE?safe(data.solo):[],duo:data.scoring===SCORING_RULE?safe(data.duo):[],recent:Array.isArray(data.recent)?data.recent:[]};
   const match=rankPending&&rankBoard.recent.find(r=>r.ticket===rankPending.ticket);
   if(match){rankStatus=match.accepted?'Score vérifié et accepté.':'Score refusé par le contrôle : '+(match.reason||'rejeu invalide');rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
   else if(rankPending&&Date.now()-rankPending.at>172800000){rankStatus='Délai de vérification expiré.';rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}

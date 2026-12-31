@@ -276,6 +276,7 @@ function hud(g,pad){
   label(sub,1205,74,16,gold,'right');
   for(let j=0;j<g.zones.length;j++)slab(924+j*16,67,11,10,j<=g.stage?ice:'#514666',4);
  }
+ if(g.mode==='play')label('TEMPS  '+levelClock(g.levelTicks)+'  •  BONUS +'+levelSpeedBonus(g.chapter,g.levelTicks||0),1206,117,16,gold,'right',4);
  if(g.opening&&g.stage===7&&g.chapter===8){
   label('LA GARDE DU CLAN',640,180,33,gold,'center',8);
  }else if(g.opening&&g.stage===7){
@@ -403,7 +404,8 @@ function draw(g,pad){
   label(win?'BONUS +'+g.bonus+'    •    '+g.score+' POINTS':(g.duo?'ÉQUIPE':g.hero.profile.name)+' AU TAPIS    •    '+g.score+' POINTS',0,67,20,win?ink:paper,'center');
   ctx.restore();
   if(win){
-   label(campaign[g.chapter-1].clue,640,449,23,paper,'center',6,'800');
+   label('NIVEAU +1000    •    VIE +'+(g.healthBonus||0)+'    •    TEMPS '+levelClock(g.levelTicks)+'  +'+(g.speedBonus||0),640,421,21,gold,'center',4);
+   label(campaign[g.chapter-1].clue,640,461,23,paper,'center',6,'800');
   }
 
  }

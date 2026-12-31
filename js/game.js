@@ -1,6 +1,15 @@
 'use strict';
 const END_DURATION=22.5;
 const ARCADE_CREDITS=3;
+const SCORING_RULE=2;
+const TIME_TARGETS=[180,180,180,195,195,210,225,240];
+const TIME_POINTS_PER_SECOND=50;
+const timeTarget=chapter=>TIME_TARGETS[chapter-1]??180;
+const levelSpeedBonus=(chapter,ticks)=>Math.max(0,timeTarget(chapter)-Math.floor(Math.max(0,ticks)/120))*TIME_POINTS_PER_SECOND;
+function levelClock(ticks){
+ const seconds=Math.floor(Math.max(0,ticks||0)/120);
+ return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
 const inEpilogue=g=>g.mode==='ending'&&g.time<END_DURATION;
 const readingScene=g=>g.mode==='showdown'||inEpilogue(g);
 const showdownCuts={trigger:7.94,coffre:9.16,reveal:14.28,duel:18.46,end:21.085};
@@ -43,7 +52,7 @@ class Game extends District{
  constructor(pick=0){
   super();
   this.filmHeld=false;this.sceneAge=0;this.brassTime=null;
-  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.primaryPad=false;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;
+  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.primaryPad=false;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;this.levelTicks=0;this.speedBonus=0;this.healthBonus=0;
   this.held=null;this.items=[];this.shots=[];this.jump=0;this.use=0;this.noticeTime=0;
   this.mode='title';this.time=0;this.stage=0;this.cam=0;this.hero=fighter('lion',225,550);
   this.chapter=1;this.zones=level;this.pick=pick;const h=this.hero;h.profile=roster[pick];h.hp=h.maxHp=h.profile.hp;h.fury=0;h.credits=ARCADE_CREDITS;this.ultimate=0;this.rear=0;this.second=null;
@@ -69,10 +78,11 @@ class Game extends District{
  resume(c){
   this.pick=c.pick;this.p2=c.p2;this.duo=c.duo;this.practice=c.practice;
   this.start(c.chapter,c.stage,c.score,c.stage===0,c);
+  this.levelTicks=Number.isSafeInteger(c.levelTicks)&&c.levelTicks>=0?c.levelTicks:c.stage>0?timeTarget(c.chapter)*120:0;
   if(c.choice){this.mode='choice';this.save(true)}
   else if(c.officeCleared&&c.chapter===8&&c.stage===7){
    this.wave=1;this.save();this.spawn(true);
-  }
+  }else this.save();
  }
  continuation(){
   return {runId:this.runId,credits:this.team.map(h=>h.credits),alive:this.team.map(h=>!!h.hp)};
@@ -325,6 +335,7 @@ class Game extends District{
   }
   const previous=this.time;
   this.time+=dt;
+  if(['play','fall','lose'].includes(this.mode))this.levelTicks+=Math.round(dt*120);
   if(this.mode==='intro'||this.mode==='ending'){
    const cues=this.mode==='intro'?introSounds:endingSounds[this.dark?'bad':'good'];
    for(const [at,key] of cues)if(this.time>=at&&previous<at)sound.play(key);
@@ -407,7 +418,8 @@ class Game extends District{
   this.enemies=this.enemies.filter(f=>f.hp||f.age<(isBoss(f)?1.15:.66));
   if(!this.enemies.length&&!this.clear&&!this.rider&&(!this.zones[this.stage].rest||this.elapsed>1.3)){
    if(this.ride&&!this.ride.arrived&&this.wave===this.zones[this.stage].waves.length-1)return;
-   if(this.stage===this.zones.length-1&&this.wave===this.zones[this.stage].waves.length-1){this.bonus=1000+Math.round(group.reduce((sum,h)=>sum+h.hp/h.maxHp,0)*1000/group.length);
+   if(this.stage===this.zones.length-1&&this.wave===this.zones[this.stage].waves.length-1){this.healthBonus=Math.round(group.reduce((sum,h)=>sum+h.hp/h.maxHp,0)*1000/group.length);
+    this.speedBonus=levelSpeedBonus(this.chapter,this.levelTicks);this.bonus=1000+this.healthBonus+this.speedBonus;
     this.score+=this.bonus;this.closeJoin();this.save(true);this.mode='win';this.traps=[];return}
    if(this.wave+1<this.zones[this.stage].waves.length){
     this.next+=dt;

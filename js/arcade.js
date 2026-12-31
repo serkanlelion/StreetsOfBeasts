@@ -10,7 +10,7 @@ function eligibleScore(g){return !g.practice&&!online.active&&g.score>0&&!scoreR
 function openScores(finished=false){
  if(online.active){homeScreen();return}
  scoreMode=game.duo?'duo':'solo';scoreCursor=0;scoreScope='local';scorePage=0;rankConfirm=false;
- scoreEntry=finished&&eligibleScore(game)?{id:game.runId,score:game.score,mode:scoreMode,initials:'AAA',stage:game.chapter,completed:game.mode==='ending',heroes:game.team.map(h=>h.profile.name).join(' + ')}:null;
+ scoreEntry=finished&&eligibleScore(game)?{id:game.runId,score:game.score,scoring:SCORING_RULE,mode:scoreMode,initials:'AAA',stage:game.chapter,completed:game.mode==='ending',heroes:game.team.map(h=>h.profile.name).join(' + ')}:null;
  game.mode='scores';keys.clear();cancelTouches();lastMenu='';
 }
 function shiftScoreLetter(i,d){
@@ -54,11 +54,11 @@ function drawScores(g){
  label('TABLEAU DES SCORES',640,78,59,gold,'center',7);
  label(scoreMode==='solo'?'SOLO':'DUO  /  SCORE COMMUN',640,127,23,ice,'center');
  const rows=scoreScope==='world'?rankRows().slice(scorePage*10,scorePage*10+10):scoreRecords().filter(r=>r.mode===scoreMode).sort((a,b)=>b.score-a.score).slice(0,10);
- label('RANG',185,183,18,ice);label('JOUEUR',320,183,18,ice);label('COMBATTANTS',485,183,18,ice);label('POINTS',1084,183,18,ice,'right');
+ label('RANG',185,183,18,ice);label('JOUEUR',320,183,18,ice);label('COMBATTANTS',485,183,18,ice);label('POINTS',1084,183,18,ice,'right');if(scoreScope==='world')label('TEMPS',926,183,18,ice,'right');
  rows.slice(0,scoreEntry||rankConfirm?6:10).forEach((r,i)=>{
   const y=219+i*35;slab(161,y-20,955,31,i%2?'#2a234b':'#1b1736',8);
   label(String((scoreScope==='world'?scorePage*10:0)+i+1).padStart(2,'0'),201,y,23,i===0&&scorePage===0?gold:paper);
-  label(r.initials,340,y,23,paper);label(r.heroes||'',485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,gold,'right');
+  label(r.initials,340,y,23,paper);label(r.heroes||'',485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,r.scoring===undefined||r.scoring===1?'#b8b1ce':gold,'right');if(scoreScope==='local'&&(r.scoring??1)!==SCORING_RULE)label('ANCIEN',921,y,13,'#b8b1ce','right');else if(scoreScope==='world'&&Number.isSafeInteger(r.ticks))label(levelClock(r.ticks),926,y,19,paper,'right');
  });
  if(!rows.length)label(scoreScope==='world'&&rankLoading?'CHARGEMENT…':scoreScope==='world'&&!rankBoard?'CLASSEMENT INDISPONIBLE':'AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}

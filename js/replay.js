@@ -94,5 +94,5 @@ function replayRank(tape){
   }
  }
  if(!replayTerminal(g)||ticks<120||!Number.isSafeInteger(g.score)||g.score<=0)fail('Partie incomplète');
- return {score:g.score,mode:g.duo?'duo':'solo',heroes:g.team.map(h=>h.profile.name).join(' + '),stage:g.chapter,completed:g.mode==='win',ticks};
+ return {score:g.score,mode:g.duo?'duo':'solo',heroes:g.team.map(h=>h.profile.name).join(' + '),stage:g.chapter,completed:g.mode==='win',ticks,scoring:SCORING_RULE};
 }

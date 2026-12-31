@@ -10,6 +10,10 @@ const empty=()=>({schema:1,solo:[],duo:[],recent:[],cursor:0,seenAt:[]});
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const board=fs.existsSync(boardPath)?JSON.parse(fs.readFileSync(boardPath,'utf8')):empty();
 if(board.schema!==1)throw Error('Invalid trusted board schema');
+let migrated=false;
+if(board.scoring!==2){
+ board.legacy={solo:board.solo||[],duo:board.duo||[]};board.solo=[];board.duo=[];board.scoring=2;migrated=true;
+}
 function engine(version){
  if(test&&version==='sob-replay-1')return ['data','campagne','actions','combat','district','game','replay'].map(n=>fs.readFileSync(path.join(root,'js',n+'.js'),'utf8')).join('\n');
  if(!/^[a-f0-9]{16}$/.test(version))throw Error('Version');
@@ -55,7 +59,13 @@ function review(uid,q){
  const review={ticket:q.ticket,accepted:false,reason:'Rejeu invalide'};
  try{
   const verified=verify(q),owner=hash(uid).slice(0,20);
-  if([...board.solo,...board.duo].some(r=>r.proofHash===verified.proofHash)){
+  if(verified.scoring!==2){
+   const old=board.legacy??=( {solo:[],duo:[]} );
+   const ranks=old[verified.mode];
+   if(!ranks.some(r=>r.proofHash===verified.proofHash))old[verified.mode]=[...ranks,{...verified,initials:q.initials,owner,at:q.at,version:q.version}].sort((a,b)=>b.score-a.score).slice(0,100);
+   review.reason='Ancien barème : score archivé, fais une nouvelle partie';
+  }
+  else if([...board.solo,...board.duo].some(r=>r.proofHash===verified.proofHash)){
    review.reason='Replay déjà enregistré';
   }else{
    const row={...verified,initials:q.initials,owner,at:q.at,version:q.version};
@@ -83,7 +93,7 @@ async function run(){
  for(const uid of Object.keys(expired))if(/^[A-Za-z0-9_-]{1,128}$/.test(uid)){
   try{await request('rankQueue/'+uid,{},'DELETE')}catch{} // a replacement submission is protected by rules
  }
- if(processed||!fs.existsSync(boardPath))fs.writeFileSync(boardPath,JSON.stringify(board,null,2)+'\n');
+ if(processed||migrated||!fs.existsSync(boardPath))fs.writeFileSync(boardPath,JSON.stringify(board,null,2)+'\n');
  console.log('Replays traités:',processed,'; records:',board.solo.length,board.duo.length,'; expirés:',Object.keys(expired).length);
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -19,7 +19,7 @@ class District extends Combat{
   for(const k of localFields)[this[k],p[k]]=[p[k],this[k]];
  }
  save(won=false){
-  this.point={chapter:this.chapter,stage:this.stage,pick:this.pick,p2:this.p2,duo:this.duo,score:this.score,practice:this.practice,...this.continuation()};
+  this.point={chapter:this.chapter,stage:this.stage,pick:this.pick,p2:this.p2,duo:this.duo,score:this.score,practice:this.practice,levelTicks:won?0:this.levelTicks,...this.continuation()};
   if(this.chapter===8&&this.stage===7&&this.wave===1&&!won)this.point.officeCleared=true;
   if(won){
    if(this.chapter<campaign.length){this.point.chapter++;this.point.stage=0}
