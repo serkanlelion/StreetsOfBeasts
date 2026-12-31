@@ -2,12 +2,45 @@
   "schema": 1,
   "solo": [],
   "duo": [],
-  "recent": [],
-  "cursor": 0,
-  "seenAt": [],
+  "recent": [
+    {
+      "ticket": "5SFB52BPS8SY7K4HW4RU",
+      "accepted": false,
+      "reason": "Ancien barème : score archivé, fais une nouvelle partie"
+    }
+  ],
+  "cursor": 1798733221911,
+  "seenAt": [
+    "5SFB52BPS8SY7K4HW4RU"
+  ],
   "legacy": {
     "solo": [],
     "duo": []
   },
-  "scoring": 2
+  "scoring": 3,
+  "archives": {
+    "1": {
+      "solo": [],
+      "duo": []
+    },
+    "2": {
+      "solo": [
+        {
+          "score": 224275,
+          "mode": "solo",
+          "heroes": "LEO",
+          "stage": 8,
+          "completed": true,
+          "ticks": 172441,
+          "scoring": 2,
+          "proofHash": "e8e0c75d8af12dbfb81a23cc81e1e3fbd67adffa52854fc1a4a823c749d1356b",
+          "initials": "SUA",
+          "owner": "27f1c46abcf03b37eb95",
+          "at": 1798733221911,
+          "version": "2ace944439f74063"
+        }
+      ],
+      "duo": []
+    }
+  }
 }
