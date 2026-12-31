@@ -187,3 +187,16 @@ phoneLobby.addEventListener('keydown',e=>{
  const i=b.indexOf(document.activeElement),step=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
  b[i<0?0:(i+step+b.length)%b.length].focus();
 });
+/* Browser scrolling in a rotated top-layer dialog varies between mobiles.
+   Translate a vertical swipe in the rendered coordinates to scrollTop. */
+let pairingSwipe=null;
+phoneLobby.addEventListener('touchstart',e=>{
+ if(!sobLandscape.active()||e.touches.length!==1||phoneLobby.scrollHeight<=phoneLobby.clientHeight)return;
+ const t=e.touches[0];pairingSwipe={x:t.clientX,y:t.clientY,top:phoneLobby.scrollTop};
+},{passive:true});
+phoneLobby.addEventListener('touchmove',e=>{
+ if(!pairingSwipe||e.touches.length!==1)return;
+ const t=e.touches[0],[dx,dy]=sobLandscape.delta(t.clientX-pairingSwipe.x,t.clientY-pairingSwipe.y);
+ if(Math.abs(dy)>5&&Math.abs(dy)>Math.abs(dx)){e.preventDefault();phoneLobby.scrollTop=pairingSwipe.top-dy}
+},{passive:false});
+for(const event of ['touchend','touchcancel'])phoneLobby.addEventListener(event,()=>{pairingSwipe=null},{passive:true});
