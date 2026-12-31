@@ -77,8 +77,16 @@ function confirmPlay(){
 function action(k){
  if(!ready||portraitBlocked())return;
  if(game.mode==='scores'){if(k==='Escape'||k==='KeyT')scoreControl(0,false,true);else if(k==='Enter')scoreControl(0,true,false);else if(k.startsWith('Arrow'))scoreControl(({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2})[k],false,false);else if(scoreEntry&&/^Key[A-Z]$/.test(k)){const a=scoreEntry.initials.split('');if(scoreCursor<3){a[scoreCursor]=k.slice(3);scoreEntry.initials=a.join('');scoreCursor++;lastMenu=''}}return}
- if(k==='Enter'&&['play','fall','lose'].includes(game.mode)&&arcadeStart(net?.guest?1:0))return;
- if(k==='KeyP'&&['play','fall','lose'].includes(game.mode)&&!(net?.guest?game.partner?.hero.hp:game.hero.hp)&&arcadeStart(net?.guest?1:0))return;
+ const seat=net?.guest?1:keyboardSeat();
+ if(seat===1&&!net?.running&&game.joinPick!==null&&game.mode==='play'){
+  if(['ArrowLeft','KeyA','ArrowUp','KeyW','ArrowRight','KeyD','ArrowDown','KeyS','Enter','Space','Escape'].includes(k)){
+   const dir=['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(k)?-1:['ArrowRight','KeyD','ArrowDown','KeyS'].includes(k)?1:0;
+   joinCommand(dir,k==='Enter'||k==='Space',k==='Escape');keys.clear();return;
+  }
+  return;
+ }
+ if(k==='Enter'&&['play','fall','lose'].includes(game.mode)&&arcadeStart(seat)){keys.clear();return}
+ if(k==='KeyP'&&['play','fall','lose'].includes(game.mode)&&game.canContinue(seat)&&arcadeStart(seat))return;
  if(net?.guest&&game.mode==='play'&&Object.hasOwn(netActions,k)){net.request(k);return}
  if(net?.guest&&(k==='KeyO'||game.mode==='choice'&&k!=='KeyT'))return;
  if(net?.running&&k==='KeyB'&&game.mode!=='pause')return;
@@ -110,11 +118,12 @@ function action(k){
  }
  if(game.mode==='play'){
   if(k==='KeyJ'){
+   if(seat===1){recordRankAction(1,'buffer');return}
    const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
    recordRankAction(0,'buffer',0,dir);
   }
   const field={KeyI:'ultimate',Space:'jump',KeyK:'evade',KeyL:'use'}[k];
-  if(field)recordRankAction(0,field,0);
+  if(field)recordRankAction(seat,field,seat===1?1:0);
  }
 }
 addEventListener('keydown',e=>{
@@ -138,15 +147,15 @@ addEventListener('keydown',e=>{
  }
  if(game.mode==='intro'&&waitingAudio){e.preventDefault();if(!e.repeat)sound.init();return}
  if((game.mode==='intro'||readingScene(game))&&e.code==='Space'){e.preventDefault();if(!e.repeat)skipFilm();return}
- if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
+ if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code)&&!['play','fall','lose'].includes(game.mode))return;
  if(e.code==='Escape'&&['win','lose'].includes(game.mode)){action('KeyT');return}
- if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+ if(e.code.startsWith('Arrow')||e.code==='Space'||['Enter','NumpadEnter'].includes(e.code)&&['play','fall','lose'].includes(game.mode))e.preventDefault();
  if(e.repeat)return;
- const k=actualKey(e.code==='Semicolon'&&e.key.toLowerCase()==='m'?'KeyM':e.code);
+ const k=actualKey(e.code==='NumpadEnter'?'Enter':e.code==='Semicolon'&&e.key.toLowerCase()==='m'?'KeyM':e.code);
  if(!k)return;
  sound.init();usingPad=false;keys.add(k);action(k);
 });
-addEventListener('keyup',e=>keys.delete(actualKey(e.code)));
+addEventListener('keyup',e=>keys.delete(actualKey(e.code==='NumpadEnter'?'Enter':e.code)));
 addEventListener('blur',()=>{
  keys.clear();
  if(net?.guest&&readingScene(game))net.request('pause');
@@ -190,7 +199,7 @@ function frame(now){
  saveLive();
  soundtrack.update(game);
  if(touch){adaptRender(game,delta);syncDeck(game,usingPad)}
- draw(game,usingPad);syncMenu(game,usingPad);
+ draw(game,usingPad);warmScenery(game);syncMenu(game,usingPad);
  byId('unlock').hidden=game.mode==='start'||!locked;
  requestAnimationFrame(frame);
 }

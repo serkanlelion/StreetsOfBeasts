@@ -25,13 +25,14 @@ function surface(w,h){
 function wallPlate(scene){
  if(plates.has(scene))return plates.get(scene);
  const c=surface(W,H),p=c.getContext('2d');
- p.drawImage(...wallSource(scene),0,0,W,sill);
+ const base=surface(W,sill),baseCtx=base.getContext('2d');
+ baseCtx.drawImage(...wallSource(scene),0,0,W,sill);p.drawImage(base,0,0);
  // Reflet brisé sur les dalles, estompé en profondeur et près des embrasures.
  p.save();p.translate(0,sill);p.scale(1,-1);
  for(let i=0;i<145;i++){
   const y=i*2,offset=4*Math.sin(i*21.6)+2*Math.sin(i*1.71);
   p.globalAlpha=.28*(1-y/345);
-  p.drawImage(c,0,sill-3-y,1280,2,offset,-y-2,W,2);
+  p.drawImage(base,0,sill-3-y,1280,2,offset,-y-2,W,2);
  }
  p.restore();p.beginPath();p.rect(0,sill,W,H-sill);p.clip();p.globalCompositeOperation='destination-in';
  const mask=p.createLinearGradient(0,0,W,0);
@@ -66,7 +67,7 @@ function pavement(n){
  }
  pavements.set(n,c);return c;
 }
-function floorLines(g){
+function floorLinesRaw(g){
  const n=g.chapter,x0=Math.round(g.cam);
  ctx.save();ctx.translate(x0,sill);
  if(n!==1){
@@ -100,6 +101,19 @@ function floorLines(g){
  }
  rect(0,0,W,6,'#09051cd4');rect(0,6,W,2,'#dfba8e94');
  ctx.restore();
+}
+let floorCache=null,floorKey='',floorLastCam=null;
+function floorLines(g){
+ const cam=Math.round(g.cam),key=g.chapter+':'+cam;
+ if(key===floorKey){ctx.drawImage(floorCache,cam,sill);return}
+ // A changing camera has no reusable perspective; avoid allocating a new canvas for each pixel.
+ if(g.cam!==floorLastCam){floorLastCam=g.cam;floorLinesRaw(g);return}
+ const original=ctx;
+ try{
+  floorCache??=surface(W,H-sill);ctx=floorCache.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H-sill);
+  ctx.translate(-cam,-sill);floorLinesRaw(g);floorKey=key;
+ }finally{ctx=original}
+ ctx.drawImage(floorCache,cam,sill);
 }
 function metalBar(x,y,w,h,brass=false){
  const v=ctx.createLinearGradient(x,y,x+w,y);
@@ -304,7 +318,7 @@ function architecture(g,j){
 // Raccords construits au premier plan des façades. Sur le quai, on passe
 // sous des lanternes. Les ateliers communiquent par des travées et les étages
 // par des portes vitrées, sans modifier la largeur praticable au sol.
-function threshold(g,j){
+function thresholdRaw(g,j){
  const x=j*W,chapter=g.chapter,street=chapter===1||chapter===3,tower=chapter>=7;
  const lift=[j-1,j].some(i=>g.zones[i].hazard==='^');
  const width=tower?124:street?60:j%2?70:108;
@@ -390,6 +404,36 @@ function threshold(g,j){
   if(lift)for(const d of [-1,1])rect(d*(width-11)-3,105,7,268,'#85fff4');
  }
  ctx.restore();
+}
+const thresholdCache=new Map();
+function threshold(g,j){
+ const key=g.chapter+':'+j;
+ let layer=thresholdCache.get(key);
+ if(!layer){
+  const original=ctx;
+  try{
+   layer=surface(880,460);ctx=layer.getContext('2d');ctx.translate(440-j*W,0);thresholdRaw(g,j);
+  }finally{ctx=original}
+  if(thresholdCache.size>=8)thresholdCache.delete(thresholdCache.keys().next().value);
+  thresholdCache.set(key,layer);
+ }
+ ctx.drawImage(layer,j*W-440,0);
+}
+let sceneryPrewarm=false;
+function warmScenery(g){
+ if(sceneryPrewarm||typeof requestIdleCallback!=='function'||!['play','pause','win','title','select'].includes(g.mode))return;
+ const chapter=g.chapter,zone=g.zones[Math.min(g.stage+1,g.zones.length-1)];
+ const nextChapter=g.mode==='win'&&chapter<campaign.length?chapter+1:chapter;
+ const nextZone=nextChapter!==chapter?campaign[nextChapter-1].zones[0]:zone;
+ const needsWall=nextZone&&nextZone.hazard!=='^'&&!plates.has(nextZone.scene),needsFloor=!pavements.has(nextChapter);
+ if(!needsWall&&!needsFloor)return;
+ sceneryPrewarm=true;
+ requestIdleCallback(deadline=>{
+  sceneryPrewarm=false;
+  if(deadline.timeRemaining()<7||document.hidden||game.chapter!==chapter)return;
+  if(needsFloor&&!pavements.has(nextChapter))pavement(nextChapter);
+  else if(needsWall&&!plates.has(nextZone.scene))wallPlate(nextZone.scene);
+ });
 }
 function streets(g){
  for(let j=0;j<g.zones.length;j++){

@@ -1,5 +1,5 @@
 'use strict';
-const canvas=document.querySelector('#jeu'),ctx=canvas.getContext('2d',{alpha:false});
+const canvas=document.querySelector('#jeu');let ctx=canvas.getContext('2d',{alpha:false});
 const art={};
 atlas.gorilla=[
  [433,440,333,371,166,277],null,null,null,[414,954,388,298,188,209],
@@ -204,11 +204,33 @@ function impact(e){
  }
  ctx.restore();
 }
-function scenery(g){
+function sceneryRaw(g){
  streets(g);
  const shade=ctx.createLinearGradient(0,0,0,H);
  shade.addColorStop(0,'#090726b3');shade.addColorStop(.3,'#14082217');shade.addColorStop(.59,'#14082230');shade.addColorStop(.89,'#14082217');shade.addColorStop(1,'#080617ed');
  rect(g.cam,0,W,H,shade);
+}
+// Cache the stationary environment, not the combatants or animated scenery.
+ // All fighting, hit effects, weather and animated machinery retain their original timing.
+let sceneryCache=null;
+let sceneryKey='',lastSceneryKey='';
+function scenery(g){
+ const cam=Math.round(g.cam);
+ const visible=g.zones.filter((z,j)=>j*W+W>g.cam&&j*W<g.cam+W);
+ const animated=visible.some(z=>z.hazard==='^'||['citadelle2','tunnel','cast','four','usines2','fetes3'].includes(z.scene));
+ if(animated||!['play','pause','fall','win','lose'].includes(g.mode)){
+  lastSceneryKey='';sceneryRaw(g);return;
+ }
+ const key=g.chapter+':'+cam;
+ if(key===sceneryKey){ctx.drawImage(sceneryCache,cam,0);lastSceneryKey=key;return}
+ // While scrolling, draw normally; only build the cached layer once the view stops.
+ if(key!==lastSceneryKey){lastSceneryKey=key;sceneryRaw(g);return}
+ const original=ctx;
+ try{
+  sceneryCache??=surface(W,H);ctx=sceneryCache.getContext('2d',{alpha:false});ctx.setTransform(1,0,0,1,-cam,0);ctx.imageSmoothingQuality='high';
+  sceneryRaw(g);sceneryKey=key;
+ }finally{ctx=original}
+ ctx.drawImage(sceneryCache,cam,0);
 }
 function danger(f){
  const x=f.face>0?f.x:f.x-1280,y=f.y;
@@ -239,7 +261,7 @@ function hud(g,pad){
  ctx.drawImage(art[h.profile.skin],...portrait,18,19,99,89);ctx.restore();
  slab(116,98,93,6,ink,2);slab(116,98,93*(1-h.cool/h.profile.cool),6,h.cool?'#8f96b7':gold,2);
  if(g.hits>=2){
-  ctx.save();ctx.translate(38,192);ctx.rotate(-.11);
+  ctx.save();ctx.translate(38,202);ctx.rotate(-.11);
   label(g.hits+' COUPS',0,0,41,gold,'left',9);ctx.restore();
  }
  if(g.partner){

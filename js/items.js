@@ -43,13 +43,13 @@ function actionHints(g,pad){
  if(h.mode==='charge')text=h.charged?'PRÊT !':'CROCHET…';
  else if(g.noticeTime)text=g.notice;
  else if(o?.pickup==='bol'&&!h.coco&&h.hp<h.maxHp)text='+25 PV';
- if(h.weapon)label(gear[h.weapon].name+' × '+h.wear,h.two?495:74,h.two?116:158,16,gold,'left',5);
+ if(h.weapon)label(gear[h.weapon].name+' × '+h.wear,h.two?493:77,h.two?116:150,16,gold,'left',5);
  else if(gear[o?.pickup]&&!h.coco)text=gear[o.pickup].name;
  if(h.coco)coconut(h.two?807:413,122,-.12,.68);
  if(text){
   const w=Math.max(164,text.length*11.5+27);
   const x=clamp(h.x-g.cam,w/2+12,W-w/2-12);
-  const y=clamp(h.y-277-(h.z||0),134,359);
+  const y=clamp(h.y-277-(h.z||0),h.two?300:260,395);
   slab(x-w/2-4,y-18,w,35,ink,8);
   label(text,x,y,17,gold,'center');
  }

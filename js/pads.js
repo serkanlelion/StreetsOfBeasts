@@ -134,7 +134,14 @@ function readController(p,i){
 function localPadSeat(i,count){
  if(typeof online!=='undefined'&&online.running)return 0;
  if(typeof phoneHost!=='undefined'&&phoneHost.active){if(phoneHost.healthy(0)&&!phoneHost.healthy(1))return 1;if(phoneHost.healthy(1)&&!phoneHost.healthy(0))return 0;}
- return count===1&&(game.duo||game.joinPick!==null&&!game.primaryPad)?1:i;
+ return count===1&&!game.primaryPad&&(game.duo||game.joinPick!==null)?1:i;
+}
+// The single keyboard belongs to J2 when J1 chose the physical pad.
+ // Keep the seat across zones and F5; do not infer it from the last UI click.
+function keyboardSeat(){
+ if(online.running)return 0;
+ if(phoneHost.active&&phoneHost.expected[0]&&!phoneHost.expected[1])return 1;
+ return game.primaryPad&&controllers().length===1?1:0;
 }
 function padCommand(c,count){
  const {i,type,edges,edge,dir,ok,cancel}=c;
@@ -200,6 +207,8 @@ function input(touch){
  let x=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA');
  let y=down('ArrowDown','KeyS')-down('ArrowUp','KeyW');
  let punch=down('KeyJ'),p2=quiet;
+ const keyboard=keyboardSeat();
+ if(keyboard===1){if(game.partner)p2={x,y,punch:!!punch};x=y=punch=0;}
  if(touch&&game.mode==='play'){
   if(touch.x||touch.y){x=touch.x;y=touch.y}
   punch=punch||touch.punch;
