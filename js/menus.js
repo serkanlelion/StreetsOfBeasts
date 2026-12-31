@@ -1,0 +1,146 @@
+'use strict';
+const byId=id=>document.getElementById(id);
+const settings=byId('settings'), nav=byId('nav');
+const labels={KeyW:'Monter',KeyS:'Descendre',KeyA:'Gauche',KeyD:'Droite',KeyJ:'Frapper',Space:'Sauter',KeyK:'Esquiver',KeyL:'Saisir / Objet',KeyI:'Furie',KeyP:'Pause'};
+const defaults=Object.fromEntries(Object.keys(labels).map(k=>[k,k]));
+const allowed=k=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|ShiftRight|Numpad[0-9])$/.test(k)&&!['KeyT','KeyB','KeyF','KeyM','KeyN','KeyO'].includes(k);
+function readBinds(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('streetsOfBeasts-touches'));
+  const all=Object.keys(labels).map(k=>saved[k]);
+  if(all.every(allowed)&&new Set(all).size===all.length)return Object.fromEntries(Object.keys(labels).map(k=>[k,saved[k]]));
+ }catch{}
+ return {...defaults};
+}
+let binds=readBinds(), listening='',lastMenu='';
+const actualKey=code=>Object.keys(binds).find(k=>binds[k]===code)??(labels[code]?null:code);
+const names={KeyW:'Z',KeyA:'Q',KeyZ:'W',KeyQ:'A',Space:'Espace',ShiftLeft:'Maj G',ShiftRight:'Maj D'};
+const keyName=id=>names[binds[id]]||binds[id].replace(/^Key|^Digit/,'').replace('Numpad','Pavé ');
+const defaultHint='Clique sur une action puis appuie sur la touche voulue. Les flèches restent actives. Échap annule la saisie.';
+function drawBinds(){
+ const grid=byId('binds');grid.replaceChildren();
+ for(const [id,title] of Object.entries(labels)){
+  const b=button(title,()=>{padCapture='';padPanel();listening=id;drawBinds();byId('bindInfo').textContent='Nouvelle touche pour « '+title+' »…'});
+  const badge=document.createElement('b');badge.textContent=listening===id?'…':keyName(id);
+  b.append(badge);b.dataset.key=id;if(listening===id)b.className='listen';grid.append(b);
+ }
+}
+function storeBinds(){
+ try{localStorage.setItem('streetsOfBeasts-touches',JSON.stringify(binds))}catch{}
+ listening='';drawBinds();lastMenu='';
+}
+function settingKey(e){
+ if(!listening)return;
+ e.preventDefault();
+ if(e.repeat)return;
+ const key=e.code,hint=byId('bindInfo');
+ if(key==='Escape'){listening='';drawBinds();hint.textContent=defaultHint;return}
+ if(!allowed(key)||e.ctrlKey||e.altKey||e.metaKey){hint.textContent='Touche réservée. Choisis une autre lettre, un chiffre, Espace ou Maj.';return}
+ const prev=actualKey(key),id=listening;
+ if(labels[prev])binds[prev]=binds[id];
+ binds[id]=key;storeBinds();
+ hint.textContent=labels[id]+' avec '+keyName(id)+(labels[prev]&&prev!==id?' • '+labels[prev]+' avec '+keyName(prev):'');
+}
+function volumeLabels(){
+ const music=byId('musicVol'),effects=byId('sfxVol');
+ music.value=slider.value;effects.value=sound.effects;
+ for(const el of [music,effects])el.nextElementSibling.textContent=el.value+' %';
+ byId('mute').textContent=sound.muted?'Activer le son':'Couper le son';
+}
+function openSettings(){
+ finalBrass.hold();
+ keys.clear();listening='';volumeLabels();drawBinds();byId('bindInfo').textContent=defaultHint;
+ padCapture='';padPanel();settings.showModal();settings.scrollTop=0;
+}
+byId('musicVol').oninput=e=>{slider.value=e.target.value;slider.oninput();volumeLabels()};
+byId('sfxVol').oninput=e=>{
+ sound.effects=Number(e.target.value);sound.mix();volumeLabels();
+ try{localStorage.setItem('streetsOfBeasts-effets',sound.effects)}catch{}
+};
+byId('sfxVol').onchange=()=>sound.play('hit');
+byId('mute').onclick=()=>{toggleAudio();soundtrack.volume();volumeLabels()};
+byId('defaults').onclick=()=>{binds={...defaults};storeBinds();byId('bindInfo').textContent=defaultHint};
+byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
+settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
+function syncMenu(g,pad){
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI].join('/');
+ const tactile=mobileUI&&!pad;
+ if(lastMenu===token)return;
+ lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
+ const block=(parent,cls,tag='div')=>{
+  const d=document.createElement(tag);d.className=cls;parent.append(d);return d;
+ };
+ const add=(parent,id,name,cb,cls='')=>{
+  if(tactile)name=name.replace(/^(Entrée|[PNO])\s*•\s*/,'');
+  const b=button(name,()=>{sound.init();allowMusic();cb();syncMenu(g,pad)});
+  b.id=id;b.className=cls;parent.append(b);return b;
+ };
+ const home=row=>add(row,'home','Menu principal',()=>action('KeyT'));
+ const options=row=>add(row,'options','Réglages',openSettings);
+ const music=row=>add(row,'tracks','Bande originale',openMusic);
+ if(g.mode==='intro'||readingScene(g)){
+  if(readingScene(g))add(nav,'readFilm',(pad?padLabel('pause'):'P')+'   •   '+(g.filmHeld?'Reprendre ▶':'Pause Ⅱ'),pause,'skip');
+  add(nav,'skip',(pad?padLabel('ok'):'Entrée')+'   •   Passer ▶',skipFilm,'skip');
+ }else if(g.mode==='title'){
+  const box=block(nav,'stack home');
+  const saved=checkpoint();
+  add(box,'start',saved?'Nouvelle partie   ▶':'Jouer   ▶',confirmPlay,'primary');
+  if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
+  const row=block(box,'row');options(row);music(row);
+  add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
+  add(nav,'replay','↻   Revoir l’intro',beginIntro,'menu');
+ }else if(g.mode==='select'){
+  add(nav,'switchLevel',(pad?padLabel('level'):'N')+'  •  Niveau suivant',()=>action('KeyN'),'switch');
+  add(nav,'coop',(pad?padLabel('duo'):'O')+'  •  '+(g.duo?'Duo':'Solo'),duo,'coop');
+  if(g.duo)add(nav,'player2','J2   ▲ ▼   '+roster[g.p2].name,()=>choose('p2',1),'player2');
+  if(tactile){
+   const row=block(nav,'row pickTouch');
+   add(row,'backTouch','‹  Retour',homeScreen);
+   add(row,'goTouch','Valider   ▶',confirmPlay,'primary');
+   add(row,'nextTouch','Changer  ›',()=>choose('pick',1));
+  }
+ }else if(g.mode==='play'){
+  add(nav,'menu','Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
+ }else if(g.mode==='pause'){
+  const box=block(nav,'pause'),left=block(box,'');
+  const local=online.guest?g.partner.hero:g.hero;
+  left.innerHTML='<small>'+local.profile.name+' &nbsp; / &nbsp; Niveau 0'+g.chapter+'</small><strong>PAUSE</strong>';
+  const list=block(left,'','nav');
+  add(list,'resume','Reprendre   ▶',pause,'primary');options(list);music(list);home(list);
+  const help=block(box,'help');
+  help.innerHTML='<h2>Commandes</h2>';
+  const attack=pad?padLabel('punch'):keyName('KeyJ');
+  for(const [name,value] of tactile?[
+   ['Déplacement','Stick gauche'],['Coup arrière','Arrière + frappe'],
+   ['Coup sauté','Saut puis frappe'],['Prendre / Lancer','Objet'],
+   [local.profile.style.name,'Furie à 100 %']
+  ]:[
+   ['Déplacement',pad?'Stick / Croix':'Flèches ou '+['KeyW','KeyA','KeyS','KeyD'].map(keyName).join(' ')],
+   ['Frapper',attack],['Coup arrière','Arrière + '+attack],['Sauter',pad?padLabel('jump'):keyName('Space')],['Esquiver',pad?padLabel('evade'):keyName('KeyK')],
+   ['Prendre / Lancer',pad?padLabel('use'):keyName('KeyL')],[local.profile.style.name,pad?padLabel('ultimate'):keyName('KeyI')],
+   ['Pause',pad?padLabel('pause'):keyName('KeyP')+' / Échap'],...pad?[]:[['Son / Plein écran','M / F']]
+  ])block(help,'').innerHTML=name+'<kbd>'+value+'</kbd>';
+  block(help,'','p').textContent=['Maintiens la frappe à distance pour charger le crochet.','Après un rebond, frappe à nouveau pour enchaîner.','Saisis deux fois pour faire tournoyer un adversaire.'][online.guest?g.p2:g.pick];
+  if(!online.guest&&(!g.pick||g.duo&&!g.p2))add(help,'variant',(pad?padLabel('duo'):'O')+'  •  Coup arrière  /  '+(g.backfist?'Revers':'Coude'),()=>action('KeyO'));
+ }else if(['win','lose','ending'].includes(g.mode)){
+  if(g.mode==='ending'){add(nav,'home','Menu principal',homeScreen,'menu');if(pad)focusPad(byId('home'));return}
+  const box=block(nav,'stack finish');
+  add(box,'continue',g.mode==='lose'?'Reprendre   •   Zone 0'+(g.point.stage+1):g.chapter===8?'Ouvrir le coffre   ▶':'Niveau 0'+(g.chapter+1)+'   ▶',confirmPlay,'primary');
+  const row=block(box,'row');
+  if(g.mode==='lose'&&!online.guest)add(row,'again','Depuis le départ',()=>g.start(g.chapter));
+  else options(row);
+  home(row);
+ }else if(g.mode==='choice'){
+  const row=block(nav,'row decision');
+  if(online.guest){row.textContent='Décision du joueur 1…';return}
+  for(const [dark,txt] of [[false,'Sauver les preuves'],[true,'Emporter la caisse']]){
+   add(row,dark?'money':'files',txt,()=>{g.dark=dark;confirmPlay()},g.dark===dark?'primary':'');
+  }
+ }
+ if(pad&&!settings.open&&!musicDialog.open){
+  if(['title','pause','win','lose'].includes(g.mode)){
+   const old=prior&&byId(prior);
+   focusPad(old&&nav.contains(old)?old:nav.querySelector('.primary'));
+  }else if(g.mode==='choice')focusPad(byId(g.dark?'money':'files'));
+ }
+}

@@ -1,0 +1,106 @@
+'use strict';
+// Pointer Events : un doigt par commande. Ne jamais injecter de touches dans le clavier.
+const touchDeck=byId('touchDeck'),stick=byId('stick'),turnPhone=byId('rotate');
+const fingers=new Map(),touchInput={x:0,y:0,punch:false};
+let mobileUI=matchMedia('(pointer: coarse)').matches;
+function steer(x,y){
+ const distance=Math.hypot(x,y),range=stick.clientWidth*.32;
+ const travel=Math.min(1,range/(distance||1));
+ stick.firstElementChild.style.transform='translate('+x*travel+'px,'+y*travel+'px)';
+ const strength=clamp((distance/range-.18)/.65,0,1);
+ const axis=v=>Math.abs(v)<distance*.24?0:v/(distance||1);
+ const dx=axis(x),dy=axis(y),n=Math.hypot(dx,dy)||1;
+ touchInput.x=dx/n*strength;touchInput.y=dy/n*strength;
+}
+function releaseTouch(e){
+ const el=fingers.get(e.pointerId);
+ if(!el)return;
+ fingers.delete(e.pointerId);
+ el.classList.remove('pressed');
+ if(el===stick)steer(0,0);
+ if(el.dataset.key==='KeyJ')touchInput.punch=false;
+ if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
+}
+function cancelTouches(){
+ for(const pointerId of fingers.keys())releaseTouch({pointerId});
+}
+function moveStick(e){
+ if(fingers.get(e.pointerId)!==stick)return;
+ const r=stick.getBoundingClientRect();
+ steer(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+}
+touchDeck.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('button,#stick');
+ if(!el||game.mode!=='play'||e.button!==0||[...fingers.values()].includes(el))return;
+ e.preventDefault();
+ el.setPointerCapture(e.pointerId);fingers.set(e.pointerId,el);
+ el.classList.add('pressed');
+ if(el===stick){moveStick(e);return}
+ const key=el.dataset.key;
+ if(key==='KeyJ')touchInput.punch=true;
+ action(key);
+});
+touchDeck.addEventListener('pointermove',moveStick);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])touchDeck.addEventListener(event,releaseTouch);
+touchDeck.oncontextmenu=e=>e.preventDefault();
+function interruptTouch(){
+ cancelTouches();
+ if(!mobileUI||!ready)return;
+ if(game.mode==='play')pause();
+ if(readingScene(game)){if(online.guest)online.request('pause');else game.filmHeld=true}
+}
+function adaptPhone(){
+ document.body.classList.toggle('phone',mobileUI);
+ turnPhone.hidden=!mobileUI||innerWidth>=innerHeight;
+ cancelTouches();
+ if(!turnPhone.hidden)interruptTouch();
+}
+addEventListener('pointerdown',e=>{
+ if(!mobileUI&&e.pointerType==='touch'){mobileUI=true;adaptPhone()}
+},true);
+addEventListener('resize',adaptPhone);
+addEventListener('blur',cancelTouches);
+addEventListener('pagehide',interruptTouch);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptTouch()});
+function syncDeck(g,pad){
+ const visible=mobileUI&&turnPhone.hidden&&g.mode==='play'&&!settings.open&&!musicDialog.open&&(!pad||g.duo||fingers.size);
+ if(!visible)cancelTouches();
+ if(touchDeck.hidden===!!visible)touchDeck.hidden=!visible;
+ if(visible)byId('furyTouch').classList.toggle('charged',(online.guest?g.partner.hero:g.hero).fury>=100);
+}
+// Ne redimensionner que le tampon de dessin. Les coordonnées restent en 1280 × 720.
+// Auto mesure deux fenêtres consécutives en jeu, sans inclure les chargements.
+const qualityModes=['Auto','Haute','Éco'];
+let quality=0,autoEco=false,frameCount=0,lateFrames=0,slowWindows=0;
+try{quality=Number(localStorage.getItem('streetsOfBeasts-quality'))||0;if(!qualityModes[quality])quality=0}catch{}
+function displayQuality(){
+ byId('quality').textContent='Qualité · '+qualityModes[quality]+(quality?'':autoEco?' (éco)':' (haute)')+'  ›';
+}
+byId('quality').onclick=()=>{
+ quality=(quality+1)%3;autoEco=false;frameCount=lateFrames=slowWindows=0;
+ try{localStorage.setItem('streetsOfBeasts-quality',quality)}catch{}
+ displayQuality();
+};
+function adaptRender(g,delta){
+ const play=g.mode==='play';
+ if(play&&mobileUI&&!quality&&!autoEco&&delta>0&&delta<.15&&!document.hidden){
+  if(delta>.025)lateFrames++;
+  if(++frameCount===90){
+   slowWindows=lateFrames>=30?slowWindows+1:0;
+   frameCount=lateFrames=0;
+   if(slowWindows>=2){autoEco=true;displayQuality()}
+  }
+ }else if(!play)frameCount=lateFrames=slowWindows=0;
+ const eco=(play||g.mode==='fall')&&(quality===2||(!quality&&autoEco));
+ const scale=eco?.75:1;
+ if(canvas.width!==W*scale){
+  canvas.width=W*scale;canvas.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingQuality=eco?'medium':'high';
+ }
+}
+function fullOption(){
+ byId('fullTouch').hidden=!document.fullscreenEnabled||!document.documentElement.requestFullscreen;
+ byId('fullTouch').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';
+}
+byId('fullTouch').onclick=()=>action('KeyF');
+document.addEventListener('fullscreenchange',fullOption);
+fullOption();displayQuality();

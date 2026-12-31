@@ -1,0 +1,183 @@
+'use strict';
+const game=new Game(), keys=new Set();
+const net=typeof online==='undefined'?null:online;
+const touch=typeof touchInput==='undefined'?null:touchInput;
+try{game.backfist=localStorage.getItem('streetsOfBeasts-revers')==='1'}catch{}
+function beginIntro(){
+ if(game.mode!=='start'&&game.mode!=='title')return;
+ sound.init();
+ keys.clear();game.mode='intro';game.time=0;
+}
+function audioBlocked(){
+ return !sound.muted&&((soundtrack.blocked&&Number(slider.value)>0)||
+  ((sound.effects>0||soundtrack.scene==='The Final Brass'&&Number(slider.value)>0)&&sound.ctx?.state==='suspended'));
+}
+// Un lancement à la manette peut laisser les deux sources bloquées.
+// Au premier geste autorisé, reprendre le récit avant le premier bruitage manqué.
+let waitingAudio=false;
+function skipFilm(){
+ if(net?.guest){net.request('skip');return}
+ if(game.mode==='intro')homeScreen();
+ else if(game.mode==='showdown'){keys.clear();game.fightBlizzard()}
+ else if(game.mode==='ending'){game.filmHeld=false;game.time=Math.max(game.time,END_DURATION)}
+}
+function choose(which,dx){
+ const other=which==='pick'?'p2':'pick';
+ do{game[which]=(game[which]+dx+3)%3}while(game.duo&&game[which]===game[other]);
+ sound.play('pickup');
+}
+function duo(){
+ game.duo=!game.duo;
+ if(game.pick===game.p2)choose('p2',1);
+}
+function homeScreen(){
+ if(net?.active){net.leave();return}
+ Object.assign(game,new Game());keys.clear();lastMenu='';
+}
+let ready=false,usingPad=false;
+function pause(){
+ if(net?.guest){keys.clear();cancelTouches();net.request(game.mode==='pause'||game.filmHeld?'resume':'pause');return}
+ if(readingScene(game)){game.filmHeld=!game.filmHeld;return}
+ if(game.mode==='play')game.mode='pause';
+ else if(game.mode==='pause')game.mode='play';
+ keys.clear();game.buffer=game.evade=game.jump=game.use=game.rear=game.ultimate=0;
+ if(game.partner)for(const k of ['buffer','evade','jump','use','rear','ultimate'])game.partner[k]=0;
+}
+function confirmPlay(){
+ if(!ready)return;
+ if(net?.guest){
+  if(readingScene(game))skipFilm();
+  else if(game.mode==='pause')pause();
+  else if(['win','lose'].includes(game.mode))net.request('next');
+  else if(game.mode==='ending')homeScreen();
+  return;
+ }
+ sound.init();
+ if(game.mode==='start')beginIntro();
+ else if(game.mode==='pause')pause();
+ else if(game.mode==='title'){game.mode='select';game.time=0}
+ else if(game.mode==='select')game.start();
+ else if(game.mode==='win'){
+  if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
+  else game.start(game.chapter+1,0,game.score);
+ }
+ else if(game.mode==='intro'||readingScene(game))skipFilm();
+ else if(game.mode==='lose')game.resume(game.point);
+ else if(game.mode==='choice'){game.mode='ending';game.time=0;game.filmHeld=false}
+ else if(game.mode==='ending')homeScreen();
+}
+function action(k){
+ if(!ready)return;
+ if(net?.guest&&game.mode==='play'&&Object.hasOwn(netActions,k)){net.request(k);return}
+ if(net?.guest&&(k==='KeyO'||game.mode==='choice'&&k!=='KeyT'))return;
+ if(net?.running&&k==='KeyB'&&game.mode!=='pause')return;
+ if(game.mode==='select'){
+  if(k==='Escape'){homeScreen();return}
+  if(k==='KeyO'){duo();return}
+  if(game.duo&&['ArrowUp','ArrowDown'].includes(k)){choose('p2',k==='ArrowUp'?-1:1);return}
+  if(k==='KeyN'){game.chapter=game.chapter%8+1;game.practice=game.chapter!==1;game.zones=campaign[game.chapter-1].zones;sound.play('pickup');return}
+  const dx=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0;
+  if(dx){choose('pick',dx);return}
+ }
+ if(game.mode==='choice'&&['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){game.dark=['ArrowRight','KeyD'].includes(k);sound.play('pickup');return}
+ if(k==='KeyN'&&game.mode==='title'&&checkpoint()){game.resume(checkpoint());return}
+ if(k==='KeyN'&&game.mode==='win'){confirmPlay();return}
+ if(k==='KeyO'&&game.mode==='pause'&&(!game.pick||game.duo&&!game.p2)){
+  game.backfist=!game.backfist;
+  try{localStorage.setItem('streetsOfBeasts-revers',game.backfist?'1':'0')}catch{}
+  sound.play('pickup');return;
+ }
+ if(k==='KeyB'){openMusic();return}
+ if(k==='KeyT'&&['pause','win','lose','ending','choice'].includes(game.mode)){homeScreen();return}
+ if((game.mode==='intro'||readingScene(game))&&['Escape','Space'].includes(k)){skipFilm();return}
+ if(k==='Enter')confirmPlay();
+ if(k==='KeyP'||k==='Escape')pause();
+ if(k==='KeyM')toggleAudio();
+ if(k==='KeyF'){
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  else document.documentElement.requestFullscreen?.().catch(()=>{});
+ }
+ if(game.mode==='play'){
+  if(k==='KeyJ'){
+   game.buffer=.19;
+   const h=game.hero,dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+   const face=h.link?h.lastFace:h.face;
+   if(dir*face<0&&['attack','idle','walk'].includes(h.mode)){game.rear=.27;h.rearFacing=face}
+  }
+  if(k==='KeyI')game.ultimate=.2;
+  if(k==='Space')game.jump=.17;
+  if(k==='KeyK')game.evade=.14;
+  if(k==='KeyL')game.use=.19;
+ }
+}
+addEventListener('keydown',e=>{
+ if(net&&lobby.open)return;
+ if(settings.open){
+  if(padCapture&&e.code==='Escape'){e.preventDefault();padCapture='';padPanel();return}
+  settingKey(e);return;
+ }
+ if(musicDialog.open){
+  if(e.code==='Escape'){e.preventDefault();musicDialog.close()}
+  return;
+ }
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(game.mode==='start'){e.preventDefault();if(!e.repeat)beginIntro();return}
+ if(game.mode==='intro'&&waitingAudio){e.preventDefault();if(!e.repeat)sound.init();return}
+ if((game.mode==='intro'||readingScene(game))&&e.code==='Space'){e.preventDefault();if(!e.repeat)skipFilm();return}
+ if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
+ if(e.code==='Escape'&&['win','lose'].includes(game.mode)){action('KeyT');return}
+ if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+ if(e.repeat)return;
+ const k=actualKey(e.code==='Semicolon'&&e.key.toLowerCase()==='m'?'KeyM':e.code);
+ if(!k)return;
+ sound.init();usingPad=false;keys.add(k);action(k);
+});
+addEventListener('keyup',e=>keys.delete(actualKey(e.code)));
+addEventListener('blur',()=>{
+ keys.clear();
+ if(net?.guest&&readingScene(game))net.request('pause');
+ else if(game.mode==='showdown')game.filmHeld=true;
+ if(!musicDialog.open&&game.mode==='play')pause();
+});
+canvas.addEventListener('pointerdown',e=>{
+ if(game.mode==='start'){beginIntro();return}
+ if(game.mode==='intro'||readingScene(game)){sound.init();return}
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ if(game.mode==='select'){
+  if(y>160&&y<538){game.pick=clamp(Math.round((x-254)/386),0,2);if(game.duo&&game.pick===game.p2)choose('p2',1);return}
+  if(mobileUI)return;
+  if(x>862&&y>540){homeScreen();return}
+  if(x<416&&y>540){choose('pick',1);return}
+ }
+ if(game.mode==='select')confirmPlay();
+});
+let last,acc=0;
+function frame(now){
+ const dt=1/120;
+ const delta=(now-(last??now))/1000;last=now;
+ if(net&&lobby.open){requestAnimationFrame(frame);return}
+ if(touch&&!turnPhone.hidden){requestAnimationFrame(frame);return}
+ if(musicDialog.open||settings.open){if(touch)cancelTouches();input();requestAnimationFrame(frame);return}
+ const cinematic=game.mode==='intro'||readingScene(game);
+ acc+=Math.min(delta,cinematic ? .5 : .075);
+ const controls=input(touch);
+ const locked=audioBlocked();
+ if(waitingAudio&&!locked&&game.mode==='intro'&&game.time>=introSounds[0][0])game.time=0;
+ waitingAudio=game.mode==='intro'&&locked;
+ if(net?.running)net.controls(controls);
+ if(net?.guest)acc=0;
+ else{
+  while(acc>=dt){game.update(dt,controls);acc-=dt}
+  if(net?.running)net.snapshot();
+ }
+ soundtrack.update(game);
+ if(touch){adaptRender(game,delta);syncDeck(game,usingPad)}
+ draw(game,usingPad);syncMenu(game,usingPad);
+ byId('unlock').hidden=game.mode==='start'||!locked;
+ requestAnimationFrame(frame);
+}
+loadArt().then(()=>{
+ prepareIntro();document.getElementById('info').remove();setupPads();game.mode='start';ready=true;adaptPhone();
+ byId('unlock').onclick=()=>{sound.init();allowMusic()};
+ allowMusic();requestAnimationFrame(frame);
+}).catch(err=>{document.getElementById('info').textContent='Chargement impossible. Vérifie le dossier art.';console.error(err)});

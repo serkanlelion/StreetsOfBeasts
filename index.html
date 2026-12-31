@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Take back the city. Libère San Barlo du clan des ours.">
+<title>Streets of Beasts • San Barlo • 8 niveaux</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#080618;color:#fff4db;font:700 20px system-ui;overflow:hidden}
+canvas{display:block;width:min(100vw,177.77778dvh);aspect-ratio:16/9;outline:none;touch-action:none}
+#info{position:absolute;text-align:center}
+dialog{color:#fff7e2;background:#110d2a;border:2px solid #54fbe3;border-radius:16px;width:min(94vw,720px);padding:24px;max-height:88vh;overflow:auto;box-shadow:0 20px 70px #08041e}
+dialog::backdrop{background:#05041aca}
+h1{font:italic 1000 29px "Arial Black",sans-serif;color:#ffd134;margin:0 0 12px}
+dialog p{font-size:15px;font-weight:500;line-height:1.45}
+dialog section{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;margin:10px 0;padding:12px;background:#221c40;border-radius:8px}
+dialog section span{min-width:0;font-size:16px}
+small{display:block;color:#9eeced;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font:500 13px system-ui}
+select{background:#110d2a;color:#60ffed;border:1px solid #736497;border-radius:4px;padding:8px;font-weight:bold}button{font:800 14px system-ui;border:none;border-radius:5px;padding:10px;background:#4b406c;color:white;cursor:pointer}
+button:hover,button:focus{background:#4deedb;color:#100b28}
+button.primary{color:#100b28;background:#ffcd35}
+#status{color:#76eedf}#music footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#music footer label{font-size:15px}#music input{vertical-align:middle;accent-color:#54fbe3}
+@media(max-width:620px){dialog section{grid-template-columns:1fr auto auto}dialog section span{grid-column:1/-1}}
+</style><link rel="stylesheet" href="menus.css"><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<main id="stage">
+<canvas id="jeu" width="1280" height="720" aria-label="Streets of Beasts. Entrée pour jouer. Échap pour la pause et les commandes."></canvas>
+<div id="nav"></div>
+<button id="unlock" hidden>🔊 Activer le son · Clic ou touche</button>
+</main>
+<div id="touchDeck" hidden aria-label="Commandes du joueur 1">
+ <div id="stick" aria-label="Déplacement"><i></i></div>
+ <button data-key="KeyJ" id="strikeTouch"><svg viewBox="0 0 32 32"><path d="M7 25 6 19Q1 15 4 11L7 12V6Q9 2 12 6Q14 1 17 5Q21 2 22 7Q28 4 27 12L26 19 22 25Z M8 28H22M12 6V12M17 5V11M22 7V12M7 12 15 14 14 18H9"/></svg>Frappe</button>
+ <button data-key="Space" id="jumpTouch"><svg viewBox="0 0 32 32"><path d="M5 17 16 6 27 17M16 7V26M6 26H9M23 26H26"/></svg>Saut</button>
+ <button data-key="KeyK" id="dashTouch"><svg viewBox="0 0 32 32"><path d="m6 7 9 9-9 9m11-18 9 9-9 9"/></svg>Esquive</button>
+ <button data-key="KeyL" id="itemTouch"><svg viewBox="0 0 32 32"><path d="m5 10 11-6 11 6v12l-11 6-11-6Zm0 0 11 6 11-6M16 16V28"/></svg>Objet</button>
+ <button data-key="KeyI" id="furyTouch"><svg viewBox="0 0 32 32"><path d="M18 3 6 19H15L12 29 26 12H17Z" fill="currentColor"/></svg>Furie</button>
+</div>
+<div id="rotate" hidden><span>↻</span><strong>Tourne ton appareil</strong>San Barlo se joue en paysage.</div>
+<dialog id="settings" aria-labelledby="settingTitle">
+ <header><h1 id="settingTitle">Réglages</h1><button id="leaveSettings">Retour</button></header>
+ <h2>Son</h2>
+ <div id="mix">
+ <label>Musique <input id="musicVol" type="range" min="0" max="100"><output></output></label>
+ <label>Bruitages <input id="sfxVol" type="range" min="0" max="100"><output></output></label>
+ <button id="mute"></button>
+ </div>
+ <h2>Affichage</h2>
+ <div id="screenOptions"><button id="quality"></button><button id="fullTouch" hidden>Plein écran</button></div>
+ <h2>Manette</h2>
+ <div id="profiles"><button id="padSlot"></button><button id="padProfile"></button><button id="padReset">Par défaut</button></div>
+ <p id="padHint" role="status"></p><div id="padBinds"></div>
+ <h2>Clavier</h2>
+ <div id="binds"></div>
+ <p id="bindInfo" role="status"></p>
+ <footer><button id="defaults">Touches par défaut</button><button id="saveSettings" class="primary">Terminé</button></footer>
+</dialog>
+<dialog id="lobby" aria-labelledby="netTitle">
+ <header><h1 id="netTitle">Duo en ligne</h1><button id="leaveRoom">Quitter</button></header>
+ <p id="netMessage" role="status"></p>
+ <div id="roomForm">
+  <button class="primary" id="createRoom">Créer un salon</button>
+  <input id="roomPin" aria-label="Code d’invitation" placeholder="Code d’invitation" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" spellcheck="false">
+  <button id="joinRoom">Rejoindre</button>
+ </div>
+ <div id="roomTeam" hidden>
+  <p>Code du salon · <button id="copyRoom"></button></p>
+  <div id="roomAdmission" hidden><p id="admissionText" role="status"></p><div class="admissionButtons"><button id="rejectRoom">Refuser</button><button class="primary" id="acceptRoom">Accepter</button></div></div>
+  <div id="heroOptions"></div>
+  <p id="teamStatus"></p>
+  <button class="primary" id="readyRoom">Prêt</button>
+ </div>
+</dialog>
+<div id="netPing" hidden></div>
+<div id="info">Ouverture du quai…</div>
+<dialog id="music" aria-labelledby="musicTitle">
+ <h1 id="musicTitle">Bande originale</h1>
+ <p>San Barlo   •   17 morceaux</p>
+ <div id="cues"></div>
+ <p id="status" role="status">Choisis une piste pour l’écouter.</p>
+ <footer><label>Musique <input id="level" type="range" min="0" max="100" step="1" value="44"></label><button class="primary" id="done">Retour</button></footer>
+</dialog>
+<script src="js/data.js"></script><script src="js/campagne.js"></script>
+<script src="js/impacts.js"></script>
+<script src="js/cris.js"></script><script src="js/combat-voices.js"></script><script src="js/audio.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/combat.js"></script><script src="js/district.js"></script><script src="js/game.js"></script>
+<script src="js/effects.js"></script><script src="js/render.js"></script>
+<script src="js/items.js"></script><script src="js/quartiers.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/parcours.js"></script>
+<script src="js/epilogue.js"></script>
+<script src="js/blizzard.js"></script>
+<script src="js/brass.js"></script>
+<script src="js/music.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/pads.js"></script>
+<script src="js/armes.js"></script>
+<script src="js/choregraphie.js"></script>
+<script src="js/mobile.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/snapshots.js"></script>
+<script src="js/signaling.js"></script>
+<script src="js/online.js"></script>
+<script src="js/main.js"></script>
+</body></html>
