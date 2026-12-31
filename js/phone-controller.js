@@ -18,11 +18,12 @@ function forgetSeat(){remembered=null;try{localStorage.removeItem(rememberKey)}c
 function updateRelease(){by('padRelease').hidden=!remembered||stage!=='idle';if(remembered)by('padRelease').textContent='Libérer ma place J'+remembered.seat}
 updateRelease();
 let state={x:0,y:0,hit:false,...Object.fromEntries(phoneFields.map(k=>[k,0]))};
-const pointers=new Map();
+const pointers=new Map(),analog={x:0,y:0};
+let digitalLatch=null,digitalUntil=0,digitalTimer;
 const message=t=>{info.textContent=t;by('padConnection').textContent=t};
 function releaseAll(){
  for(const [id,el] of pointers){el.classList.remove('pressed');try{if(el.hasPointerCapture(id))el.releasePointerCapture(id)}catch{}}
- pointers.clear();state.x=state.y=0;state.hit=false;stick.firstElementChild.style.transform='';dirty=true;
+ pointers.clear();clearTimeout(digitalTimer);digitalLatch=null;digitalUntil=0;analog.x=analog.y=0;state.x=state.y=0;state.hit=false;stick.firstElementChild.style.transform='';dirty=true;
 }
 function resetButtons(){
  releaseAll();state={x:0,y:0,hit:false,...Object.fromEntries(phoneFields.map(k=>[k,0]))};
@@ -124,25 +125,41 @@ by('padRelease').onclick=async()=>{
 // A return to the same scanned link restores an approved seat without
 // creating requests to unknown rooms or automatically approving a new device.
 if(remembered&&params.get('code')===remembered.code&&initialSeat===remembered.seat)connect(null,true);
+function updateAxes(){
+ clearTimeout(digitalTimer);
+ const dirs=new Set([...pointers.values()].map(el=>el.dataset.dir).filter(Boolean));
+ if(dirs.size){
+  const x=Number(dirs.has('right'))-Number(dirs.has('left')),y=Number(dirs.has('down'))-Number(dirs.has('up')),n=Math.max(1,Math.hypot(x,y));
+  state.x=+(x/n).toFixed(2);state.y=+(y/n).toFixed(2);
+  digitalLatch={x:state.x,y:state.y};digitalUntil=performance.now()+90;
+ }else if(digitalLatch&&performance.now()<digitalUntil&&!analog.x&&!analog.y){
+  // A short D-pad tap must survive the 40ms network sampling interval.
+  state.x=digitalLatch.x;state.y=digitalLatch.y;
+  digitalTimer=setTimeout(()=>{digitalLatch=null;updateAxes()},Math.max(1,digitalUntil-performance.now()));
+ }else{digitalLatch=null;state.x=analog.x;state.y=analog.y}
+ dirty=true;
+}
 function steer(e){
  const r=stick.getBoundingClientRect(),[dx,dy]=sobLandscape.delta(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2),d=Math.hypot(dx,dy),range=stick.clientWidth*.32;
  const strength=Math.min(1,Math.max(0,(d/range-.12)/.76)),scale=Math.min(1,range/(d||1));
  const angleX=Math.abs(dx)<d*.19?0:dx,angleY=Math.abs(dy)<d*.19?0:dy,n=Math.hypot(angleX,angleY)||1;
- state.x=+((angleX/n)*strength).toFixed(2);state.y=+((angleY/n)*strength).toFixed(2);
+ analog.x=+((angleX/n)*strength).toFixed(2);analog.y=+((angleY/n)*strength).toFixed(2);updateAxes();
  stick.firstElementChild.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';dirty=true;
 }
 play.addEventListener('pointerdown',e=>{
- const el=e.target.closest('#remoteStick,[data-act]');
+ const el=e.target.closest('#remoteStick,[data-act],[data-dir]');
  if(stage!=='play'||!el||e.button!==0||[...pointers.values()].includes(el))return;
  e.preventDefault();el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,el);el.classList.add('pressed');
  if(el===stick)steer(e);
+ else if(el.dataset.dir){updateAxes();send()}
  else{const k=el.dataset.act;state[k]++;if(k==='a')state.hit=true;dirty=true}
 });
 play.addEventListener('pointermove',e=>{if(pointers.get(e.pointerId)===stick)steer(e)});
 function release(e){
  const el=pointers.get(e.pointerId);if(!el)return;
  pointers.delete(e.pointerId);el.classList.remove('pressed');
- if(el===stick){state.x=state.y=0;stick.firstElementChild.style.transform=''}
+ if(el===stick){analog.x=analog.y=0;stick.firstElementChild.style.transform='';updateAxes()}
+ else if(el.dataset.dir){updateAxes();send()}
  else if(el.dataset.act==='a')state.hit=false;
  dirty=true;
 }

@@ -15,12 +15,17 @@
 </main>
 <main id="padPlay" hidden>
  <header><span id="padPlayer">J1</span><span id="padConnection" role="status">Connectée</span><button id="padLandscape" data-landscape>Mode paysage</button><button id="padExit">Quitter</button></header>
- <section class="toolbar"><button data-act="r">↩ Retour</button><button data-act="p">Ⅱ START/PAUSE</button><button data-act="c" class="primary">OK ✓</button></section>
+ <section class="toolbar"><button data-act="r">↩ Retour</button><button data-act="p" aria-label="Start / Pause">START</button><button data-act="c" class="primary">OK ✓</button></section>
  <div id="gameControls">
-  <div class="steerbox"><div id="remoteStick" aria-label="Joystick"><i>✥</i></div><small>DÉPLACEMENT</small></div>
+  <div class="directionControls">
+   <div class="steerbox"><div id="remoteStick" aria-label="Joystick"><i>✥</i></div><small>DÉPLACEMENT</small></div>
+   <div class="dpadBox"><div id="remoteDpad" aria-label="Croix directionnelle">
+    <button data-dir="up" aria-label="Haut">▲</button><button data-dir="left" aria-label="Gauche">◀</button><span aria-hidden="true"></span><button data-dir="right" aria-label="Droite">▶</button><button data-dir="down" aria-label="Bas">▼</button>
+   </div><small>MENU</small></div>
+  </div>
   <div class="buttons"><button data-act="f" class="fury">⚡<span>Furie</span></button><button data-act="o" class="object">✋<span>Saisir</span></button><button data-act="e" class="evade">⇥<span>Esquive</span></button><button data-act="a" class="attack">✊<span>Frappe</span></button><button data-act="j" class="jump">↑<span>Saut</span></button></div>
  </div>
- <footer>Garde cette page ouverte · au menu, utilise le stick et OK.</footer>
+ <footer>Garde cette page ouverte · au menu, utilise la croix et OK.</footer>
 </main>
 <script src="js/firebase-config.js"></script><script src="js/phone-link.js"></script><script src="js/landscape.js"></script><script src="js/phone-controller.js"></script>
 </body></html>

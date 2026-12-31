@@ -21,22 +21,22 @@ form{width:min(360px,92vw);display:grid;gap:9px}
 .toolbar{display:flex;justify-content:center;gap:8px}.toolbar button{min-width:70px;font-size:14px;padding:7px 12px;border-radius:8px}
 /* The right-hand cluster shares one button pitch. The thumb never needs
    to travel across widely spaced equal-width columns. */
-#padPlay{--button-size:clamp(44px,min(16vw,17dvh),68px);--stick-size:clamp(86px,min(32vw,36dvh),120px);--control-gap:5px}
+#padPlay{--button-size:clamp(44px,min(16vw,17dvh),68px);--stick-size:clamp(86px,min(32vw,36dvh),120px);--control-gap:5px;--cross-size:clamp(28px,min(8.5vw,10dvh),36px)}
 #gameControls{min-height:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:clamp(10px,4vw,36px)}
 .steerbox{display:grid;justify-items:center;gap:8px;width:auto;flex:none}.steerbox small{font-size:10px;color:#b9b1dc;letter-spacing:.13em}
 #remoteStick{position:relative;width:var(--stick-size);aspect-ratio:1;border-radius:50%;border:3px solid #8172ba;box-shadow:inset 0 0 22px #08051c,0 6px 0 #0b081f,0 0 20px #56fff033;background:#191332;display:grid;place-items:center;touch-action:none}
 #remoteStick i{width:48%;aspect-ratio:1;border-radius:50%;border:2px solid var(--ice);display:grid;place-items:center;background:radial-gradient(#534581,#251b48);color:var(--ice);font:italic 900 clamp(18px,calc(var(--stick-size)*.25),30px) system-ui;pointer-events:none}
-.buttons{width:max-content;max-width:none;flex:none;display:grid;grid-template-columns:repeat(3,var(--button-size));grid-template-rows:repeat(2,var(--button-size));gap:var(--control-gap);align-items:center;justify-items:center}
+.buttons{width:max-content;max-width:none;flex:none;display:grid;grid-template-columns:repeat(2,var(--button-size));grid-template-rows:repeat(3,var(--button-size));gap:var(--control-gap);align-items:center;justify-items:center}
 .buttons button{width:var(--button-size);aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 2px;border:2px solid currentColor;border-radius:50%;font-size:clamp(16px,calc(var(--button-size)*.36),25px);line-height:1;box-shadow:0 4px #09061a,inset 0 0 12px #08061f}
 .buttons span{font-size:clamp(8px,calc(var(--button-size)*.16),11px);line-height:1.15;font-weight:900;white-space:nowrap;max-width:90%;text-align:center;pointer-events:none}
-.attack{color:#ff737f;grid-area:2/2}.jump{color:#66ffdf;grid-area:2/3}.evade{color:#77b1ff;grid-area:1/3}.object{color:#ffcf32;grid-area:1/2}.fury{color:#ff75c3;grid-area:1/1}
+.attack{color:#ff737f;grid-area:3/1}.jump{color:#66ffdf;grid-area:3/2}.evade{color:#77b1ff;grid-area:2/2}.object{color:#ffcf32;grid-area:2/1}.fury{color:#ff75c3;grid-row:1;grid-column:1/3}
 footer{text-align:center;color:#b5acd9;font-size:clamp(10px,2.3vw,13px)}
 /* In portrait both thumbs can reach their own controls in the lower half. */
-@media(orientation:portrait){#gameControls{align-self:end;margin-bottom:clamp(24px,13dvh,100px);padding-inline:6px;gap:6px}}
+@media(orientation:portrait){#gameControls{align-self:end;margin-bottom:clamp(24px,13dvh,100px);padding-inline:6px;gap:6px}.directionControls{flex-direction:column-reverse;gap:12px}}
 @media(max-height:350px) and (orientation:landscape){#padPlay{gap:3px;padding:4px}.toolbar button{padding:4px 8px}.steerbox small{display:none}}
 #padLandscape{font-size:13px;padding:6px 9px}
 .forced-landscape body{position:fixed;left:100vw;top:0;width:100dvh;height:100vw;min-height:0;transform-origin:top left;transform:rotate(90deg);padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
-.forced-landscape #padPlay{--button-size:clamp(44px,min(16dvh,17vw),68px);--stick-size:clamp(86px,min(32dvh,36vw),120px)}
+.forced-landscape #padPlay{--button-size:clamp(44px,min(16dvh,17vw),68px);--stick-size:clamp(86px,min(32dvh,36vw),120px);--cross-size:clamp(28px,min(8.5dvh,10vw),36px)}
 .forced-landscape #gameControls{align-self:stretch;margin-bottom:0;padding-inline:clamp(10px,4dvh,36px);gap:8px}
 .forced-landscape form{width:min(360px,92dvh)}
 
@@ -55,3 +55,19 @@ footer{text-align:center;color:#b5acd9;font-size:clamp(10px,2.3vw,13px)}
 .forced-landscape #padJoin form{gap:5px}.forced-landscape #padPin{font-size:28px;padding:4px}
 .forced-landscape #padJoin .players span{padding:5px}.forced-landscape #padConnect{padding:7px 10px}
 .forced-landscape #padJoin p{font-size:12px}
+
+/* One analog stick for play, a fixed digital cross for menus. */
+.directionControls{display:flex;align-items:center;gap:clamp(8px,2vw,18px);flex:none}
+.dpadBox{display:grid;justify-items:center;gap:7px;flex:none}
+.dpadBox small{color:#b9b1dc;letter-spacing:.13em;font-size:10px}
+#remoteDpad{display:grid;grid-template-columns:repeat(3,var(--cross-size));grid-template-rows:repeat(3,var(--cross-size));gap:0;touch-action:none;filter:drop-shadow(0 3px 1px #08051c)}
+#remoteDpad button,#remoteDpad span{border:1px solid #8578b8;border-radius:4px;width:var(--cross-size);height:var(--cross-size);padding:0;display:grid;place-items:center;touch-action:none;background:#2c2447;color:#e3ddfc;font:900 clamp(14px,calc(var(--cross-size)*.55),20px)/1 system-ui}
+#remoteDpad [data-dir="up"]{grid-area:1/2;border-radius:8px 8px 3px 3px}
+#remoteDpad [data-dir="left"]{grid-area:2/1;border-radius:8px 3px 3px 8px}
+#remoteDpad span{grid-area:2/2;border-radius:3px;background:#423758}
+#remoteDpad span::before{content:'';width:30%;height:30%;border:1px solid #978ac4;border-radius:50%;background:#1b1630}
+#remoteDpad [data-dir="right"]{grid-area:2/3;border-radius:3px 8px 8px 3px}
+#remoteDpad [data-dir="down"]{grid-area:3/2;border-radius:3px 3px 8px 8px}
+#remoteDpad button.pressed,#remoteDpad button:active{background:var(--ice);color:var(--ink);transform:scale(.94)}
+@media(orientation:portrait){.directionControls{flex-direction:column-reverse;gap:12px}}
+.forced-landscape .directionControls{flex-direction:row;gap:clamp(8px,2dvh,18px)}
