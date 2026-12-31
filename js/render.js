@@ -307,11 +307,11 @@ function draw(g,pad){
  if(g.mode==='title'){
   rect(0,0,W,H,'#0e0828a1');
   glow(912,379,446,'#fc433080');
-  ctx.drawImage(art.title,88,0,571,381);
-  label('Take back the city.',372,393,30,paper,'center',7);
+  if(mobileUI){ctx.drawImage(art.title,126,0,500,334);label('Take back the city.',376,348,30,paper,'center',7)}
+  else{ctx.drawImage(art.title,88,0,571,381);label('Take back the city.',372,393,30,paper,'center',7)}
   oval(966,612,205,27,'#0a0324ac');
   sprite('lion',0,951,611,1,2.52,0,1+Math.sin(g.time*5)*.014);
-  label('SAN BARLO    /    8 NIVEAUX',376,444,21,ice,'center',6);
+  label('SAN BARLO    /    8 NIVEAUX',376,mobileUI?388:444,21,ice,'center',6);
   ctx.restore();return;
  }
  if(g.mode==='select'){
