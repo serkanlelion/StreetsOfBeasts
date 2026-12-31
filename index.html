@@ -74,6 +74,16 @@ button.primary{color:#100b28;background:#ffcd35}
   <button class="primary" id="readyRoom">Prêt</button>
  </div>
 </dialog>
+<dialog id="phoneLobby" aria-labelledby="phoneTitle">
+ <header><h1 id="phoneTitle">Manettes téléphone</h1><button id="phoneClose">Retour</button></header>
+ <p id="phoneMessage" role="status"></p>
+ <div id="phonePair" hidden>
+  <div class="phonePairCode"><img src="art/phone-qr.png" alt="QR code de la page manette"><div><small>CODE DE L’ÉCRAN</small><strong id="phoneCode">----</strong><a id="phoneJoinLink" target="_blank" rel="noopener">Ouvrir la page manette</a></div></div>
+  <div class="phoneSlot"><b>JOUEUR 1</b><span id="padSlotStatus1">Disponible</span><button id="padApprove1" hidden class="primary">Accepter</button><button id="padReject1" hidden>Refuser</button><button id="padRemove1" hidden>Déconnecter</button></div>
+  <div class="phoneSlot"><b>JOUEUR 2</b><span id="padSlotStatus2">Disponible</span><button id="padApprove2" hidden class="primary">Accepter</button><button id="padReject2" hidden>Refuser</button><button id="padRemove2" hidden>Déconnecter</button></div>
+  <button id="phonePlay" class="primary" disabled>Jouer ▶</button> <button id="phoneEnd" hidden>Fermer le salon</button>
+ </div>
+</dialog><div id="padStatus" hidden></div>
 <div id="netPing" hidden></div>
 <div id="info">Ouverture du quai…</div>
 <dialog id="music" aria-labelledby="musicTitle">
@@ -105,5 +115,6 @@ button.primary{color:#100b28;background:#ffcd35}
 <script src="js/snapshots.js"></script>
 <script src="js/signaling.js"></script>
 <script src="js/online.js"></script>
+<script src="js/phone-link.js"></script><script src="js/phone-host.js"></script>
 <script src="js/main.js"></script>
 </body></html>

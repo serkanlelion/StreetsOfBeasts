@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Manette — Streets of Beasts</title><link rel="icon" href="data:,"><link rel="stylesheet" href="manette.css"></head>
+<body>
+<main id="padJoin">
+ <div class="brand">STREETS OF <span>BEASTS</span></div>
+ <h1>Manette mobile</h1><p>Le jeu reste sur le PC ou la télé.</p>
+ <form id="padJoinForm">
+  <label for="padPin">Code de l'écran</label><input id="padPin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" required>
+  <div class="players"><label><input type="radio" name="seat" value="1" checked> <span>Joueur 1</span></label><label><input type="radio" name="seat" value="2"> <span>Joueur 2</span></label></div>
+  <button class="primary" id="padConnect">Rejoindre</button>
+ </form>
+ <p class="status" id="pairInfo" role="status">Attends que l'écran principal accepte ta demande.</p>
+ <button id="padCancel" hidden>Annuler / quitter</button>
+</main>
+<main id="padPlay" hidden>
+ <header><span id="padPlayer">J1</span><span id="padConnection" role="status">Connectée</span><button id="padExit">Quitter</button></header>
+ <section class="toolbar"><button data-act="r">↩ Retour</button><button data-act="p">Ⅱ PAUSE</button><button data-act="c" class="primary">OK ✓</button></section>
+ <div id="gameControls">
+  <div class="steerbox"><div id="remoteStick" aria-label="Joystick"><i>✥</i></div><small>DÉPLACEMENT</small></div>
+  <div class="buttons"><button data-act="f" class="fury">⚡<span>Furie</span></button><button data-act="o" class="object">✋<span>Objet</span></button><button data-act="e" class="evade">⇥<span>Esquive</span></button><button data-act="a" class="attack">✊<span>Frappe</span></button><button data-act="j" class="jump">↑<span>Saut</span></button></div>
+ </div>
+ <footer>Garde cette page ouverte · au menu, utilise le stick et OK.</footer>
+</main>
+<script src="js/firebase-config.js"></script><script src="js/phone-link.js"></script><script src="js/phone-controller.js"></script>
+</body></html>

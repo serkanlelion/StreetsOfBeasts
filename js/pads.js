@@ -36,7 +36,7 @@ function savePads(){
  try{localStorage.setItem(padStorage,JSON.stringify(padPrefs))}catch{}
  lastMenu='';
 }
-function activeScope(){return settings.open?settings:musicDialog.open?musicDialog:nav}
+function activeScope(){return settings.open?settings:musicDialog.open?musicDialog:typeof phoneLobby!=='undefined'&&phoneLobby.open?phoneLobby:nav}
 function focusPad(el){
  padFocus?.classList.remove('padFocus');padFocus=el;
  if(!el)return;
@@ -136,7 +136,7 @@ function padCommand(c,count){
  if(typeof allowMusic==='function'&&(!soundtrack.active||soundtrack.blocked))allowMusic();
  sound.init();
  if(settings.open&&padCapture){if(edge>=0)mapPad(edge,i,type);return}
- if(settings.open||musicDialog.open){padMenu(dir,ok,cancel||edges[9]);return}
+ if(settings.open||musicDialog.open||typeof phoneLobby!=='undefined'&&phoneLobby.open){padMenu(dir,ok,cancel||edges[9]);return}
  if(game.mode==='start'){if(edge>=0)beginIntro();return}
  if(game.mode==='intro'){if(ok||cancel||edges[9])homeScreen();return}
  if(readingScene(game)){

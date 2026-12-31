@@ -111,7 +111,7 @@ function action(k){
  }
 }
 addEventListener('keydown',e=>{
- if(net&&lobby.open)return;
+ if(net&&lobby.open||typeof phoneLobby!=='undefined'&&phoneLobby.open)return;
  if(settings.open){
   if(padCapture&&e.code==='Escape'){e.preventDefault();padCapture='';padPanel();return}
   settingKey(e);return;
@@ -156,8 +156,9 @@ function frame(now){
  const dt=1/120;
  const delta=(now-(last??now))/1000;last=now;
  if(net&&lobby.open){requestAnimationFrame(frame);return}
+ if(typeof phoneLobby!=='undefined'&&phoneLobby.open){input();requestAnimationFrame(frame);return}
  if(touch&&!turnPhone.hidden){requestAnimationFrame(frame);return}
- if(musicDialog.open||settings.open){if(touch)cancelTouches();input();requestAnimationFrame(frame);return}
+ if(musicDialog.open||settings.open){if(touch)cancelTouches();const c=input();phoneHost.controls(c);requestAnimationFrame(frame);return}
  const cinematic=game.mode==='intro'||readingScene(game);
  acc+=Math.min(delta,cinematic ? .5 : .075);
  const controls=input(touch);
@@ -165,6 +166,7 @@ function frame(now){
  if(waitingAudio&&!locked&&game.mode==='intro'&&game.time>=introSounds[0][0])game.time=0;
  waitingAudio=game.mode==='intro'&&locked;
  if(net?.running)net.controls(controls);
+ else phoneHost.controls(controls);
  if(net?.guest)acc=0;
  else{
   while(acc>=dt){game.update(dt,controls);acc-=dt}

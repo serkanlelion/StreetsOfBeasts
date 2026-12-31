@@ -63,7 +63,7 @@ byId('defaults').onclick=()=>{binds={...defaults};storeBinds();byId('bindInfo').
 byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI].join('/');
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
@@ -87,7 +87,8 @@ function syncMenu(g,pad){
   add(box,'start',saved?'Nouvelle partie   ▶':'Jouer   ▶',confirmPlay,'primary');
   if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
   const row=block(box,'row');options(row);music(row);
-  add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
+  if(!phoneHost.active)add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
+  add(nav,'phoneControl','Manettes téléphone',()=>phoneHost.open(),'menu');
   add(nav,'replay','↻   Revoir l’intro',beginIntro,'menu');
  }else if(g.mode==='select'){
   add(nav,'switchLevel',(pad?padLabel('level'):'N')+'  •  Niveau suivant',()=>action('KeyN'),'switch');
@@ -106,7 +107,7 @@ function syncMenu(g,pad){
   const local=online.guest?g.partner.hero:g.hero;
   left.innerHTML='<small>'+local.profile.name+' &nbsp; / &nbsp; Niveau 0'+g.chapter+'</small><strong>PAUSE</strong>';
   const list=block(left,'','nav');
-  add(list,'resume','Reprendre   ▶',pause,'primary');options(list);music(list);home(list);
+  add(list,'resume','Reprendre   ▶',pause,'primary');options(list);if(phoneHost.active)add(list,'phoneControl','Manettes téléphone',()=>phoneHost.open());music(list);home(list);
   const help=block(box,'help');
   help.innerHTML='<h2>Commandes</h2>';
   const attack=pad?padLabel('punch'):keyName('KeyJ');
