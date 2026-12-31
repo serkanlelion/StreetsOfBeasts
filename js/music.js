@@ -32,7 +32,7 @@ const soundtrack={
   const status=blocked=>{
    if(id!==this.attempt)return;
    this.blocked=blocked;
-   if(!blocked&&game.mode==='start'&&!portraitBlocked()&&!phoneLobby.open)beginIntro();if(portraitBlocked())player.pause();
+   if(!blocked&&game.mode==='start'&&!portraitBlocked()&&!phoneLobby.open&&!sobLandscape.manualStartRequired())beginIntro();if(portraitBlocked())player.pause();
   };
   player.play().then(()=>status(false),e=>{
    if(e.name==='NotAllowedError')status(true);

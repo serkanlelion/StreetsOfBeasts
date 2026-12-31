@@ -4,8 +4,9 @@ const net=typeof online==='undefined'?null:online;
 const touch=typeof touchInput==='undefined'?null:touchInput;
 try{game.backfist=localStorage.getItem('streetsOfBeasts-revers')==='1'}catch{}
 function beginIntro(){
- if(portraitBlocked())return;
+ if(portraitBlocked()||(game.mode==='start'&&sobLandscape.blocksStart()))return;
  if(game.mode!=='start'&&game.mode!=='title')return;
+ sobLandscape.clearStartHold();
  sound.init();
  keys.clear();game.mode='intro';game.time=0;
 }
