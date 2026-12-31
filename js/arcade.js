@@ -62,7 +62,7 @@ function drawScores(g){
  });
  if(!rows.length)label('AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
- else label('Classement local sur cet appareil',640,635,18,paper,'center');
+ else label('Classement local sur cet appareil',640,151,16,paper,'center');
 }
 function drawArcadeHUD(g){
  if(!['play','fall','lose'].includes(g.mode))return;
