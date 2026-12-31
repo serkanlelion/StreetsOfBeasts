@@ -64,7 +64,7 @@ byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
@@ -101,7 +101,7 @@ function syncMenu(g,pad){
    add(row,'nextTouch','Changer  ›',()=>choose('pick',1));
   }
  }else if(g.mode==='play'){
-  add(nav,'menu',tactile?'Pause':'Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
+  if(touchDeck.hidden)add(nav,'menu',tactile?'Pause':'Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
  }else if(g.mode==='pause'){
   const box=block(nav,'pause'),left=block(box,'');
   const local=online.guest?g.partner.hero:g.hero;

@@ -65,6 +65,7 @@ touchDeck.addEventListener('pointerdown',e=>{
  const el=e.target.closest('button,#stick');
  if(!el||game.mode!=='play'||e.button!==0||[...fingers.values()].includes(el))return;
  e.preventDefault();
+ if(el.id==='pauseTouch'){cancelTouches();action('KeyP');return}
  el.setPointerCapture(e.pointerId);fingers.set(e.pointerId,el);
  el.classList.add('pressed');
  if(el===stick){moveStick(e);return}
@@ -72,6 +73,7 @@ touchDeck.addEventListener('pointerdown',e=>{
  if(key==='KeyJ')touchInput.punch=true;
  action(key);
 });
+byId('pauseTouch').onclick=e=>{if(e.detail===0&&game.mode==='play')action('KeyP')};
 touchDeck.addEventListener('pointermove',moveStick);
 for(const event of ['pointerup','pointercancel','lostpointercapture'])touchDeck.addEventListener(event,releaseTouch);
 touchDeck.oncontextmenu=e=>e.preventDefault();
