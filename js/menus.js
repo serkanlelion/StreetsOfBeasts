@@ -101,7 +101,7 @@ function syncMenu(g,pad){
    add(row,'nextTouch','Changer  ›',()=>choose('pick',1));
   }
  }else if(g.mode==='play'){
-  add(nav,'menu','Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
+  add(nav,'menu',tactile?'Pause':'Menu',pause,g.duo?'menu two':'menu').insertAdjacentHTML('afterbegin','<i>Ⅱ</i>');
  }else if(g.mode==='pause'){
   const box=block(nav,'pause'),left=block(box,'');
   const local=online.guest?g.partner.hero:g.hero;

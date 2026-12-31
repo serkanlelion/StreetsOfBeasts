@@ -154,12 +154,13 @@ class PhoneHost{
     }else if(i===0){
      if(mode==='pause'&&this.expected.some((v,j)=>v&&!this.healthy(j)))continue;
      if(mode==='pause'&&edges.has('p')&&!settings.open&&!musicDialog.open){pause();return}
-     if(settings.open||musicDialog.open){padMenu(dir,ok,back);continue}
+     if(settings.open||musicDialog.open){padMenu(dir,ok,back||edges.has('p'));continue}
      if(readingScene(game)){if(edges.has('p'))pause();else if(ok||back)skipFilm();continue}
      if(mode==='choice'){if(dir)game.dark=dir>0;if(ok)confirmPlay();continue}
      if(['win','lose','ending'].includes(mode)){if(ok)confirmPlay();else if(back)homeScreen();continue}
+     if(mode==='title'&&edges.has('p')){confirmPlay();continue}
      if(mode==='title'||mode==='pause'){if(dir||ok||back)padMenu(dir,ok,back);continue}
-     if(mode==='start'&&ok)beginIntro();else if(mode==='intro'&&(ok||back))skipFilm();
+     if(mode==='start'&&(ok||edges.has('p')))beginIntro();else if(mode==='intro'&&(ok||back||edges.has('p')))skipFilm();
     }
    }
   }
