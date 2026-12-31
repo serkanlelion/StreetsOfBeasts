@@ -110,3 +110,5 @@ dialog button:focus-visible{outline:3px solid #56fff0;outline-offset:2px}
 #phoneLobby.tv-start button:focus-visible{outline:4px solid #56fff0;outline-offset:3px}
 @media(max-width:520px){.phonePairCode.qrSeats{gap:7px}.qrSeats img{width:min(26vw,130px)}.qrSeats figcaption{font-size:12px}.phonePairCode.qrSeats strong{font-size:32px}.phonePairCode.qrSeats a{font-size:11px}}
 .forced-landscape .phonePairCode.qrSeats img{width:min(24dvh,162px)}
+#nav #startGame.startPrompt{position:absolute;left:34%;top:71%;width:32%;min-height:9%;font-size:clamp(14px,2.1cqw,30px);box-shadow:0 .45cqw 0 #dd4564,0 .8cqw 0 #070317}
+.phone #nav #startGame.startPrompt{font-size:clamp(14px,2.6cqw,24px);min-height:10%}

@@ -124,7 +124,13 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return;
- if(game.mode==='start'){if(e.target.closest?.('#tvMode')&&['Enter','Space'].includes(e.code))return;e.preventDefault();if(!e.repeat)beginIntro();return}
+ if(game.mode==='start'){
+  if(e.code==='Tab')return;
+  if(e.code.startsWith('Arrow')){const b=[...nav.querySelectorAll('button')];if(b.length){e.preventDefault();const i=b.indexOf(document.activeElement);b[i<0?0:(i+(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1)+b.length)%b.length].focus()}return}
+  if(!['Enter','Space'].includes(e.code))return;
+  if(e.target.closest?.('#startGame,#tvMode'))return;
+  e.preventDefault();if(!e.repeat)beginIntro();return;
+ }
  if(game.mode==='intro'&&waitingAudio){e.preventDefault();if(!e.repeat)sound.init();return}
  if((game.mode==='intro'||readingScene(game))&&e.code==='Space'){e.preventDefault();if(!e.repeat)skipFilm();return}
  if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
@@ -144,7 +150,7 @@ addEventListener('blur',()=>{
 });
 canvas.addEventListener('pointerdown',e=>{
  if(portraitBlocked())return;
- if(game.mode==='start'){beginIntro();return}
+ if(game.mode==='start')return;
  if(game.mode==='intro'||readingScene(game)){sound.init();return}
  const r=canvas.getBoundingClientRect(),[x,y]=sobLandscape.point(e,r,W,H);
  if(game.mode==='select'){
