@@ -63,10 +63,10 @@ function drawScores(g){
  if(!rows.length)label(scoreScope==='world'&&rankLoading?'CHARGEMENT…':scoreScope==='world'&&!rankBoard?'CLASSEMENT INDISPONIBLE':'AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
  else{
-  label(scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu':'Classement local sur cet appareil',640,151,16,paper,'center');
+  label(scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):'Classement local sur cet appareil',640,151,16,paper,'center');
   if(rankConfirm){label('Publier les initiales et le replay des commandes pour vérification ?',640,505,20,gold,'center');label('Replay consultable pour vérification, nettoyage prévu après 48 h. Aucun nom de compte.',640,535,16,paper,'center')}
   else if(rankStatus)label(rankStatus,640,559,17,gold,'center');
-  if(scoreScope==='world'&&!rankConfirm&&rankPageCount()>1)label('PAGE '+(scorePage+1)+' / '+rankPageCount(),1125,151,15,ice,'right');
+  if(scoreScope==='world'&&!rankConfirm&&!rankStatus&&!rankOffer)label('Partie classée : départ niveau 1, jusqu’à la fin, sans reprendre de sauvegarde.',640,559,17,paper,'center');
  }
 }
 function drawArcadeHUD(g){

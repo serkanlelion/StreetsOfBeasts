@@ -18,6 +18,7 @@ async function fetchRankBoard(){
   rankBoard={solo:safe(data.solo),duo:safe(data.duo),recent:Array.isArray(data.recent)?data.recent:[]};
   const match=rankPending&&rankBoard.recent.find(r=>r.ticket===rankPending.ticket);
   if(match){rankStatus=match.accepted?'Score vérifié et accepté.':'Score refusé par le contrôle : '+(match.reason||'rejeu invalide');rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
+  else if(rankPending&&Date.now()-rankPending.at>172800000){rankStatus='Délai de vérification expiré.';rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
   else if(rankPending&&!rankStatus)rankStatus='Partie en attente de vérification.';
  }catch{if(!rankBoard)rankStatus='Classement mondial indisponible. Réessaie plus tard.'}
  finally{rankLoading=false;scorePage=Math.min(scorePage,rankPageCount()-1);lastMenu=''}

@@ -64,7 +64,7 @@ byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
+ const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,scoreScope,scorePage,rankOffer?.entry.id,rankConfirm,rankBusy,rankLoading,rankStatus,rankPageCount(),displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
@@ -85,9 +85,20 @@ function syncMenu(g,pad){
    for(let i=0;i<3;i++){const b=add(row,'initial'+i,scoreEntry.initials[i],()=>shiftScoreLetter(i,1),scoreCursor===i?'primary':'');b.setAttribute('aria-label','Initiale '+(i+1)+' : '+scoreEntry.initials[i])}
    add(row,'scoreSave','Valider',saveScore,scoreCursor===3?'primary':'');
   }else{
-   add(row,'scoreSolo','Solo',()=>{scoreMode='solo';lastMenu=''},scoreMode==='solo'?'primary':'');
-   add(row,'scoreDuo','Duo',()=>{scoreMode='duo';lastMenu=''},scoreMode==='duo'?'primary':'');
-   add(row,'scoreHome','Retour',homeScreen);
+   if(rankConfirm){
+    add(row,'rankConfirm','Publier',publishRank,'primary');
+    add(row,'rankCancel','Annuler',()=>{rankConfirm=false;lastMenu=''});
+   }else{
+    add(row,'scoreSolo','Solo',()=>rankSelectMode('solo'),scoreMode==='solo'?'primary':'');
+    add(row,'scoreDuo','Duo',()=>rankSelectMode('duo'),scoreMode==='duo'?'primary':'');
+    add(row,'rankScope',scoreScope==='world'?'Local':'Mondial',rankChangeScope);
+    if(rankOffer&&!rankBusy)add(row,'rankSubmit','Publier',askRankPublish);
+    add(row,'scoreHome','Retour',homeScreen);
+    if(scoreScope==='world'){
+     add(nav,'rankRefresh','↻',fetchRankBoard,'rankRefresh');
+     if(rankPageCount()>1){const pages=block(nav,'row rankPages');add(pages,'rankPrev','‹',()=>{scorePage=Math.max(0,scorePage-1);lastMenu=''});add(pages,'rankNext','›',()=>{scorePage=Math.min(rankPageCount()-1,scorePage+1);lastMenu=''})}
+    }
+   }
   }
  }else if(g.mode==='start'){add(nav,'startGame',mobileUI?'Démarrer ›':'Appuyez sur Start ›',beginIntro,'primary startPrompt');if(phoneAvailable&&(!mobileUI||tvDevice))add(nav,'tvMode','Mode TV',startTV,'menu')}else if(g.mode==='intro'||readingScene(g)){
   if(readingScene(g))add(nav,'readFilm',(pad?padLabel('pause'):'P')+'   •   '+(g.filmHeld?'Reprendre ▶':'Pause Ⅱ'),pause,'skip');
@@ -157,7 +168,7 @@ function syncMenu(g,pad){
   }
  }
  if(pad&&!settings.open&&!musicDialog.open){
-  if(['title','pause','win','lose'].includes(g.mode)){
+  if(['title','pause','win','lose'].includes(g.mode)||g.mode==='scores'&&!scoreEntry){
    const old=prior&&byId(prior);
    focusPad(old&&nav.contains(old)?old:nav.querySelector('.primary'));
   }else if(g.mode==='choice')focusPad(byId(g.dark?'money':'files'));
