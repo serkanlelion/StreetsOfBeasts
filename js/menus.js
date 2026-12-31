@@ -50,7 +50,7 @@ function volumeLabels(){
 function openSettings(){
  finalBrass.hold();
  keys.clear();listening='';volumeLabels();drawBinds();byId('bindInfo').textContent=defaultHint;
- padCapture='';padPanel();settings.showModal();settings.scrollTop=0;
+ padCapture='';padPanel();drawTouchLayout();byId('phoneSettings').disabled=online.active;settings.showModal();settings.scrollTop=0;
 }
 byId('musicVol').oninput=e=>{slider.value=e.target.value;slider.oninput();volumeLabels()};
 byId('sfxVol').oninput=e=>{
@@ -61,6 +61,7 @@ byId('sfxVol').onchange=()=>sound.play('hit');
 byId('mute').onclick=()=>{toggleAudio();soundtrack.volume();volumeLabels()};
 byId('defaults').onclick=()=>{binds={...defaults};storeBinds();byId('bindInfo').textContent=defaultHint};
 byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
+byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
 function syncMenu(g,pad){
  const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,g.dark,displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');

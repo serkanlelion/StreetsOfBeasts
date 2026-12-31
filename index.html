@@ -50,13 +50,21 @@ button.primary{color:#100b28;background:#ffcd35}
  </div>
  <h2>Affichage</h2>
  <div id="screenOptions"><button id="quality"></button><button id="landscapeGame" data-landscape>Mode paysage</button><button id="fullTouch" hidden>Plein écran</button></div>
+ <h2>Jouer sur un écran</h2>
+ <button id="phoneSettings" type="button">Téléphones comme manettes</button>
+ <h2>Manette virtuelle</h2>
+ <div id="touchLayoutEditor">
+  <p id="touchLayoutHint" role="status">Touche deux boutons pour échanger leurs emplacements.</p>
+  <div id="touchLayoutPreview"><div class="layoutStick" aria-hidden="true"><i></i><small>Déplacement</small></div><div id="touchLayoutButtons" aria-label="Emplacements tactiles"></div></div>
+  <button id="touchLayoutReset" type="button">↺ Par défaut</button>
+ </div>
  <h2>Manette</h2>
  <div id="profiles"><button id="padSlot"></button><button id="padProfile"></button><button id="padReset">Par défaut</button></div>
  <p id="padHint" role="status"></p><div id="padBinds"></div>
  <h2>Clavier</h2>
  <div id="binds"></div>
  <p id="bindInfo" role="status"></p>
- <footer><button id="defaults">Touches par défaut</button><button id="saveSettings" class="primary">Terminé</button></footer>
+ <footer><button id="defaults">Clavier par défaut</button><button id="saveSettings" class="primary">Terminé</button></footer>
 </dialog>
 <dialog id="lobby" aria-labelledby="netTitle">
  <header><h1 id="netTitle">Duo en ligne</h1><button id="leaveRoom">Quitter</button></header>

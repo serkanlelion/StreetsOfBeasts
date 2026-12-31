@@ -3,6 +3,38 @@
 const touchDeck=byId('touchDeck'),stick=byId('stick'),turnPhone=byId('rotate');
 const fingers=new Map(),touchInput={x:0,y:0,punch:false};
 let mobileUI=matchMedia('(pointer: coarse)').matches;
+// The five physical slots remain fixed; their action, artwork and colour travel together.
+const touchSlots=[...touchDeck.querySelectorAll('button[data-key]')];
+const touchDefaults=touchSlots.map(b=>b.dataset.key);
+const touchActions=Object.fromEntries(touchSlots.map(b=>[b.dataset.key,{html:b.innerHTML,name:b.textContent.trim()}]));
+const touchLayoutKey='streetsOfBeasts-touch-layout';
+let touchLayout=[...touchDefaults],layoutPick=-1;
+try{const saved=JSON.parse(localStorage.getItem(touchLayoutKey));if(Array.isArray(saved)&&saved.length===touchDefaults.length&&new Set(saved).size===saved.length&&saved.every(k=>touchDefaults.includes(k)))touchLayout=saved}catch{}
+function applyTouchLayout(save=false){
+ cancelTouches();
+ touchSlots.forEach((b,i)=>{
+  const key=touchLayout[i];b.dataset.key=key;b.innerHTML=touchActions[key].html;
+  b.setAttribute('aria-label',touchActions[key].name);b.classList.remove('charged','pressed');
+ });
+ if(save)try{localStorage.setItem(touchLayoutKey,JSON.stringify(touchLayout))}catch{}
+}
+function drawTouchLayout(resetPick=true){
+ if(resetPick)layoutPick=-1;
+ const grid=byId('touchLayoutButtons');
+ touchLayout.forEach((key,i)=>{
+  let b=byId('touchEdit'+i);if(!b){b=document.createElement('button');b.type='button';b.id='touchEdit'+i;b.className='touchPreview touchPosition'+i;grid.append(b)}b.dataset.key=key;
+  b.innerHTML=touchActions[key].html;b.setAttribute('aria-label',touchActions[key].name+' : emplacement '+(i+1));b.setAttribute('aria-pressed',String(layoutPick===i));
+  b.onclick=()=>{
+   if(layoutPick===i)layoutPick=-1;
+   else if(layoutPick<0)layoutPick=i;
+   else{[touchLayout[layoutPick],touchLayout[i]]=[touchLayout[i],touchLayout[layoutPick]];layoutPick=-1;applyTouchLayout(true)}
+   drawTouchLayout(false);
+  };
+ });
+ byId('touchLayoutHint').textContent=layoutPick<0?'Touche deux boutons pour échanger leurs emplacements.':touchActions[touchLayout[layoutPick]].name+' : choisis un autre emplacement.';
+}
+byId('touchLayoutReset').onclick=()=>{touchLayout=[...touchDefaults];applyTouchLayout(true);drawTouchLayout()};
+applyTouchLayout();drawTouchLayout();
 function steer(x,y){
  const distance=Math.hypot(x,y),range=stick.clientWidth*.32;
  const travel=Math.min(1,range/(distance||1));
@@ -92,7 +124,7 @@ function syncDeck(g,pad){
  const visible=mobileUI&&turnPhone.hidden&&g.mode==='play'&&!settings.open&&!musicDialog.open&&(!pad||g.duo||fingers.size);
  if(!visible)cancelTouches();
  if(touchDeck.hidden===!!visible)touchDeck.hidden=!visible;
- if(visible)byId('furyTouch').classList.toggle('charged',(online.guest?g.partner.hero:g.hero).fury>=100);
+ if(visible)touchDeck.querySelector('[data-key="KeyI"]').classList.toggle('charged',(online.guest?g.partner.hero:g.hero).fury>=100);
 }
 // Ne redimensionner que le tampon de dessin. Les coordonnées restent en 1280 × 720.
 // Auto mesure deux fenêtres consécutives en jeu, sans inclure les chargements.

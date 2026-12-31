@@ -38,12 +38,12 @@
 #stick:before,#stick:after{content:'';position:absolute;inset:7% 42%;background:currentColor;clip-path:polygon(50% 0,100% 10%,0 10%,50% 0,50% 100%,0 90%,100% 90%,50% 100%)}
 #stick:after{transform:rotate(90deg)}
 #stick i{position:absolute;inset:27%;border:2px solid #80fff0;border-radius:50%;background:linear-gradient(140deg,#53ffea88,#37346dbe);box-shadow:0 3px 6px #080320}
-#touchDeck #strikeTouch{right:calc(var(--u)*.28);bottom:calc(var(--u)*.35);width:calc(var(--u)*1.24);height:calc(var(--u)*1.24);color:#ffdb55}
+#touchDeck #strikeTouch{right:calc(var(--u)*.28);bottom:calc(var(--u)*.35);width:calc(var(--u)*1.24);height:calc(var(--u)*1.24)}
 #jumpTouch{right:calc(var(--u)*1.67);bottom:calc(var(--u)*.24)}
-#touchDeck #dashTouch{right:calc(var(--u)*.23);bottom:calc(var(--u)*1.74);color:#6bffed}
+#touchDeck #dashTouch{right:calc(var(--u)*.23);bottom:calc(var(--u)*1.74)}
 #itemTouch{right:calc(var(--u)*1.53);bottom:calc(var(--u)*1.44)}
-#touchDeck #furyTouch{right:calc(var(--u)*.7);bottom:calc(var(--u)*2.81);color:#ff91da}
-#touchDeck #furyTouch.charged{color:white;background:#b12a89;box-shadow:0 0 18px #ff46cb}
+#touchDeck #furyTouch{right:calc(var(--u)*.7);bottom:calc(var(--u)*2.81)}
+#touchDeck [data-key="KeyI"].charged{color:white;background:#b12a89;box-shadow:0 0 18px #ff46cb}
 #touchDeck button.pressed,#stick.pressed{opacity:1;border-color:#fff;box-shadow:0 0 10px currentColor,inset 0 0 14px currentColor}
 #touchDeck button.pressed{transform:scale(.94)}
 .phone #nav button,.phone #unlock{font-size:clamp(12px,2.1cqw,19px);min-height:clamp(36px,6.1cqw,56px)}
@@ -93,3 +93,21 @@
 /* Keep pull-to-refresh available on the vertical holding screen. */
 html.portrait-blocked,html.portrait-blocked body.phone{overscroll-behavior-y:auto;touch-action:pan-y;overflow-y:auto}
 html.portrait-blocked #rotate{touch-action:pan-y;overscroll-behavior-y:auto}
+
+#phoneSettings{width:100%;text-align:left;color:#56fff0}
+#touchLayoutEditor{background:#211b3c;border:1px solid #665b94;border-radius:8px;padding:8px 12px}
+#touchLayoutEditor p{margin:0 0 6px;font-size:13px;color:#ded9f3}
+#touchLayoutPreview{display:flex;align-items:center;justify-content:space-around;gap:12px;max-width:380px;margin:0 auto 6px}
+.layoutStick{width:96px;height:96px;border:2px solid #89fff0;border-radius:50%;display:grid;place-items:center;position:relative;background:#10082966}
+.layoutStick i{width:48%;aspect-ratio:1;border:2px solid #80fff0;border-radius:50%;background:#376e77}
+.layoutStick small{position:absolute;bottom:-19px;font-size:10px;color:#a6e6e3}
+#touchLayoutButtons{display:grid;grid-template-columns:repeat(2,56px);grid-template-rows:repeat(3,47px);gap:3px 8px;align-items:center;justify-items:center}
+.touchPreview{display:grid;place-items:center;align-content:center;width:47px;height:47px;border-radius:50%;border:2px solid currentColor;background:#160f31;color:#fff4dc;padding:0;font:800 9px/1.1 system-ui}
+.touchPreview svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.touchPosition0{grid-area:3/2;width:51px;height:51px}.touchPosition1{grid-area:3/1}.touchPosition2{grid-area:2/2}.touchPosition3{grid-area:2/1}.touchPosition4{grid-row:1;grid-column:1/3}
+.touchPreview[aria-pressed="true"]{outline:3px solid #fff9db;outline-offset:2px;background:#56fff0!important;color:#100c27!important}
+#touchDeck [data-key="KeyJ"],.touchPreview[data-key="KeyJ"]{color:#ffdb55}
+#touchDeck [data-key="KeyK"],.touchPreview[data-key="KeyK"]{color:#6bffed}
+#touchDeck [data-key="KeyI"],.touchPreview[data-key="KeyI"]{color:#ff91da}
+#touchLayoutReset{font-size:13px;padding:6px 12px}
+.phone #touchLayoutEditor button.touchPreview{min-height:0}
