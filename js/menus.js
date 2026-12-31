@@ -63,11 +63,32 @@ byId('defaults').onclick=()=>{binds={...defaults};storeBinds();byId('bindInfo').
 byId('leaveSettings').onclick=byId('saveSettings').onclick=()=>settings.close();
 byId('phoneSettings').onclick=()=>{if(online.active)return;settings.close();phoneHost.open()};
 settings.addEventListener('close',()=>{listening='';keys.clear();last=performance.now();lastMenu=''});
+// The stage-clear jingle and score get a short, uninterrupted moment.
+ // Each controller must go neutral before it can operate the new menu.
+let resultGate=null;
+function resultState(g){
+ if(g.mode!=='win'){resultGate=null;return null}
+ const key=g.chapter+':'+g.runId;
+ if(resultGate?.key!==key)resultGate={key,until:performance.now()+1800,armed:new Set()};
+ return resultGate;
+}
+function resultReady(g){
+ const gate=resultState(g);return !gate||performance.now()>=gate.until;
+}
+function resultDevice(g,id,held){
+ const gate=resultState(g);
+ if(!gate)return true;
+ if(!resultReady(g))return false;
+ if(!held)gate.armed.add(id);
+ return gate.armed.has(id);
+}
 function syncMenu(g,pad){
- const token=[g.mode,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,!!liveRecord,online.savedGuest?.()?.code||'',g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,scoreScope,scorePage,rankOffer?.entry.id,rankConfirm,rankBusy,rankLoading,rankStatus,rankPageCount(),displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
+ const resultOpen=resultReady(g);
+ const token=[g.mode,resultOpen,g.chapter,g.pick,pad,g.backfist,g.duo,g.p2,!!liveRecord,online.savedGuest?.()?.code||'',g.dark,g.joinPick,g.hero.credits,!!g.hero.hp,g.partner?.hero.credits,!!g.partner?.hero.hp,scoreMode,scoreEntry?.initials,scoreCursor,scoreScope,scorePage,rankOffer?.entry.id,rankConfirm,rankBusy,rankLoading,rankStatus,rankPageCount(),displayPad,inEpilogue(g),g.filmHeld,mobileUI,typeof touchDeck!=='undefined'&&touchDeck.hidden,typeof phoneHost!=='undefined'&&phoneHost.active].join('/');
  const tactile=mobileUI&&!pad;
  if(lastMenu===token)return;
  lastMenu=token;const prior=padFocus?.id;nav.replaceChildren();
+ if(!resultOpen){focusPad(null);return}
  const block=(parent,cls,tag='div')=>{
   const d=document.createElement(tag);d.className=cls;parent.append(d);return d;
  };

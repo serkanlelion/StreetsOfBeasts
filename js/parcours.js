@@ -144,6 +144,14 @@ function pressureValve(o){
  if(!off)label('▼',o.x,o.y-159,20,ice,'center',5);
 }
 // Les étages défilent derrière la cabine, entre les guides et la ville.
+const machineryLayers=new Map();
+function machineryLayer(key,w,h,paint){
+ if(machineryLayers.has(key))return machineryLayers.get(key);
+ const layer=surface(w,h),original=ctx;
+ try{ctx=layer.getContext('2d');paint()}finally{ctx=original}
+ if(machineryLayers.size>=18)machineryLayers.delete(machineryLayers.keys().next().value);
+ machineryLayers.set(key,layer);return layer;
+}
 function elevator(g,j,x){
  const variant=g.zones[j].scene,active=g.stage===j&&g.ride;
  const [from,to]=({liftA:[1,38],liftB:[38,80],liftC:[80,88],liftD:[88,99]})[variant];
@@ -151,28 +159,35 @@ function elevator(g,j,x){
  const q=u*u*(3-2*u),height=q*(to-from),travel=height*354;
  ctx.save();ctx.translate(x,0);ctx.beginPath();ctx.rect(0,0,W,sill);ctx.clip();
  const bg=variant==='liftD'?'gallery':variant==='liftC'?'citadelle1':variant==='liftB'?'tour1':'rues1';
- const [img,sx,sy,sw,sh]=wallSource(bg);
- const crop=variant==='liftB'?[.28,.65,.56]:variant==='liftC'?[.69,.31,.98]:[0,1,.8];
- ctx.drawImage(img,sx+sw*crop[0],sy,sw*crop[1],sh*crop[2],0,-108+108*q,W,540);
+ const bgLayer=machineryLayer('lift-view-'+variant,W,540,()=>{
+  const [img,sx,sy,sw,sh]=wallSource(bg);
+  const crop=variant==='liftB'?[.28,.65,.56]:variant==='liftC'?[.69,.31,.98]:[0,1,.8];
+  ctx.drawImage(img,sx+sw*crop[0],sy,sw*crop[1],sh*crop[2],0,0,W,540);
+ });
+ ctx.drawImage(bgLayer,0,Math.round(-108+108*q));
  rect(0,0,W,sill,'#12123c75');
  for(let i=0;i<5;i++){
   const y=(i*157+travel*.17)%785-157;
   rect(0,y,W,9,'#171838a1');rect(0,y+8,W,2,'#57dfff71');
  }
- for(const a of [103,324,925,1150])metalBar(a,0,19,sill);
- // Passerelles fixes de la cage, affichant leur véritable numéro de palier.
- for(let i=Math.floor(height)-1;i<=Math.ceil(height)+1;i++){
-  const y=380+travel-i*354;if(y< -51||y>575)continue;
+ const guides=machineryLayer('lift-guides',W,sill,()=>{for(const a of [103,324,925,1150])metalBar(a,0,19,sill)});
+ ctx.drawImage(guides,0,0);
+ // Identical structures scroll as sprites; floor numbers remain live.
+ const bridge=machineryLayer('lift-bridge',W,154,()=>{
+  const y=98;
   for(let r=0;r<W;r+=96)metalBar(r,y-92,5,90);
   for(const h of [-94,-57,-14]){rect(0,y+h,W,9,ink);rect(0,y+h,W,3,'#ecbe63')}
   rect(0,y,W,54,ink);rect(0,y+3,W,6,'#838fb1');rect(0,y+14,W,26,'#333458');
-  for(const a of [215,960]){
-   rect(a,y-84,104,75,ink);rect(a+6,y-78,92,63,'#34385c');
-   label(String(from+i).padStart(2,'0'),a+52,y-47,40,paper,'center');
-  }
+  for(const a of [215,960]){rect(a,y-84,104,75,ink);rect(a+6,y-78,92,63,'#34385c')}
   for(let r=10;r<W;r+=138)rect(r,y+18,84,5,'#ffd978');
+ });
+ for(let i=Math.floor(height)-1;i<=Math.ceil(height)+1;i++){
+  const y=380+travel-i*354;if(y< -51||y>575)continue;
+  ctx.drawImage(bridge,0,Math.round(y-98));
+  for(const a of [215,960])label(String(from+i).padStart(2,'0'),a+52,y-47,40,paper,'center');
  }
  const brass=variant!=='liftA';
+ const frame=machineryLayer('lift-frame-'+brass,W,sill,()=>{
  for(const side of [0,1]){
   ctx.save();if(side){ctx.translate(W,0);ctx.scale(-1,1)}
   metalBar(34,0,54,sill,brass);
@@ -186,6 +201,8 @@ function elevator(g,j,x){
  for(const y of [326,379,414]){
   rect(0,y,W,18,ink);rect(0,y+2,W,8,brass?'#a56b44':'#525978');rect(0,y+2,W,3,'#ffcb71');
  }
+ });
+ ctx.drawImage(frame,0,0);
  const col=u===1?ice:gold;
  slab(503,104,262,62,ink);slab(507,108,254,54,'#2c2641');
  label((u===1?'PALIER   ':u?'▲   ':'DÉPART   ')+Math.floor(from+height),640,135,27,col,'center');
@@ -197,6 +214,8 @@ function deck(g,j){
  const door=ride?unit(Math.min(g.elapsed,ride.duration-g.elapsed)/.58):0;
  const freight=g.zones[j].scene==='liftA',trim=freight?'#ffae28':'#f8c677';
  ctx.save();ctx.translate(j*W,0);
+ const floor=machineryLayer('lift-deck-'+freight,W,H-sill+1,()=>{
+ ctx.translate(0,-429);
  const steel=ctx.createLinearGradient(0,429,0,720);
  steel.addColorStop(0,freight?'#4b566c':'#584254');steel.addColorStop(.4,'#27243e');steel.addColorStop(1,'#111328');
  rect(0,429,W,291,steel);
@@ -218,6 +237,12 @@ function deck(g,j){
   ctx.save();if(side){ctx.translate(W,0);ctx.scale(-1,1)}
   poly([0,429,45,429,20,720,0,720],ink);
   poly([4,429,24,429,10,720,4,720],trim);
+  ctx.restore();
+ }
+ });
+ ctx.drawImage(floor,0,429);
+ for(const side of [0,1]){
+  ctx.save();if(side){ctx.translate(W,0);ctx.scale(-1,1)}
   // Portillons latéraux coulissants, relevés avant l'ouverture du passage.
   if(door){
    ctx.save();ctx.translate(0,426*(door-1));
@@ -237,7 +262,7 @@ function pipes(x,y,len){
  metalBar(0,0,29,len);
  for(let a=32;a<len-22;a+=173)metalBar(-6,a,41,20,true);ctx.restore();
 }
-function architecture(g,j){
+function architectureRaw(g,j){
  const {scene}=g.zones[j],t=g.time;
  ctx.save();ctx.translate(j*W,0);
  if(scene==='citadelle2'||scene==='gallery'){
@@ -264,9 +289,7 @@ function architecture(g,j){
   for(const y of [63,114,373,409])pipes(0,y,W);
   for(const x of [259,592,923]){
    oval(x,223,105,105,ink);oval(x,223,96,96,'#3f5470');oval(x,223,89,89,ink);
-   ctx.save();ctx.translate(x,223);ctx.rotate(t*1.6);
-   for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);poly([8,-10,63,-52,84,-10,48,8,7,9],'#536879')}
-   oval(0,0,24,24,'#ae533c');ctx.restore();
+
   }
  }
  if(['lockdock','barrier','cables','hangar'].includes(scene)){
@@ -314,6 +337,18 @@ function architecture(g,j){
   for(let i=0;i<4;i++)glow(103+332*i,240,92,'#47eaff33');
  }
  ctx.restore();
+}
+function architecture(g,j){
+ const {scene}=g.zones[j];
+ if(['citadelle2','cast','four','usines2'].includes(scene)){architectureRaw(g,j);return}
+ if(!['gallery','tunnel','lockdock','barrier','cables','hangar','ocean','pier','acier2','tour6'].includes(scene))return;
+ const layer=machineryLayer('architecture-'+scene,W,sill,()=>{ctx.translate(-j*W,0);architectureRaw(g,j)});
+ ctx.drawImage(layer,j*W,0);
+ if(scene==='tunnel')for(const x of [259,592,923]){
+  ctx.save();ctx.translate(j*W+x,223);ctx.rotate(g.time*1.6);
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);poly([8,-10,63,-52,84,-10,48,8,7,9],'#536879')}
+  oval(0,0,24,24,'#ae533c');ctx.restore();
+ }
 }
 // Raccords construits au premier plan des façades. Sur le quai, on passe
 // sous des lanternes. Les ateliers communiquent par des travées et les étages
@@ -434,6 +469,60 @@ function warmScenery(g){
   if(needsFloor&&!pavements.has(nextChapter))pavement(nextChapter);
   else if(needsWall&&!plates.has(nextZone.scene))wallPlate(nextZone.scene);
  });
+}
+// Animated practical lights are drawn after the cached environment, so the
+ // backgrounds keep their performance gains. No full-screen flashing.
+function ambientScenery(g){
+ if(!['play','fall','win','pause','lose'].includes(g.mode))return;
+ const t=g.time,street=g.chapter===1||g.chapter===3;
+ const pulse=(phase,period=2.6)=>.35+.65*(.5+.5*Math.sin((t+phase)*Math.PI*2/period));
+ function lamp(x,y,r,color,a){
+  ctx.save();ctx.globalAlpha=a;glow(x,y,r*3.3,color+'75');oval(x,y,r,r*.75,color);
+  ctx.globalAlpha=a*.72;oval(x-r*.2,y-r*.2,r*.38,r*.28,paper);ctx.restore();
+ }
+ for(let j=1;j<g.zones.length;j++){
+  const x=j*W;if(Math.abs(x-g.cam-W/2)>W/2+400)continue;
+  if(street&&j%2===0){lamp(x-13,162,9,'#ffb93d',pulse(j*.73,4.7)*.75);continue}
+  if(street){
+   // The bulbs already visible along the two strings gently twinkle.
+   for(const d of [-1,1])for(const i of [1,3,6]){
+    const a=i/8,y=50+194*a-254*a*a;
+    lamp(x+d*(278*a+67*a*a),y+8,5,[ice,red,gold][(j+i)%3],pulse(i*.31+j,.9+i*.35)*.85);
+   }
+   continue;
+  }
+  const width=g.chapter>=7?124:g.chapter===2?70:j%2?70:108;
+  const col=g.chapter>=7?'#ffc766':'#75e8cc';
+  for(const d of [-1,1]){
+   const lx=x+d*(width-21);
+   rect(lx-7,47,14,14,'#140f26');rect(lx-5,49,10,10,'#3b3d51');
+   lamp(lx,54,4,col,pulse(j*.37+d,.9+j*.15));
+  }
+ }
+ for(let j=0;j<g.zones.length;j++){
+  const x=j*W;if(x+W<=g.cam||x>=g.cam+W)continue;
+  const scene=g.zones[j].scene;
+  if(scene==='acier7'){
+   // The existing amber lanterns on the ship's bulkhead breathe gently.
+   for(const px of [274,1013]){ctx.save();ctx.globalAlpha=.18+.4*pulse(px*.013,4.2);glow(x+px,144,65,'#ffbf557a');ctx.restore()}
+  }else if(scene==='rues3'){
+   ctx.save();ctx.globalAlpha=.3+.45*pulse(j*.7,2.4);glow(x+838,76,45,'#78e0f881');ctx.restore();
+  }else if(scene==='market'){
+   ctx.save();ctx.globalAlpha=.15+.32*pulse(j,4.8);glow(x+727,141,100,'#ff536d65');ctx.restore();
+  }else if(scene==='barrier'){
+   for(const px of [220,1027])lamp(x+px,244,12,'#ff4968',pulse(j*.5,1.8));
+  }else if(['cables','lockdock','hangar'].includes(scene)){
+   for(const px of [146,1136]){
+    rect(x+px-10,104,20,37,'#22203a');rect(x+px-7,107,14,31,'#64667b');
+    lamp(x+px,115,4,'#70ffac',pulse(j+px,.95));lamp(x+px,130,4,'#ffbc4c',pulse(px*.01,2.1));
+   }
+  }else if(scene==='acier2'||scene==='tour6'){
+   for(let i=0;i<4;i++){const px=x+103+332*i;
+    // Small status lamps on the existing illuminated panels.
+    rect(px-7,234,14,12,'#17243c');lamp(px,240,4,'#61edff',pulse(j+i*.45,1.6+i*.3));
+   }
+  }
+ }
 }
 function streets(g){
  for(let j=0;j<g.zones.length;j++){

@@ -50,7 +50,7 @@ function pause(){
  if(game.partner)for(const k of ['buffer','evade','jump','use','rear','ultimate'])game.partner[k]=0;
 }
 function confirmPlay(){
- if(!ready||portraitBlocked())return;
+ if(!ready||portraitBlocked()||!resultReady(game))return;
  if(net?.guest){
   if(readingScene(game))skipFilm();
   else if(game.mode==='pause')pause();
@@ -75,7 +75,7 @@ function confirmPlay(){
  else if(game.mode==='ending'){if(eligibleScore(game))openScores(true);else homeScreen();}
 }
 function action(k){
- if(!ready||portraitBlocked())return;
+ if(!ready||portraitBlocked()||!resultReady(game))return;
  if(game.mode==='scores'){if(k==='Escape'||k==='KeyT')scoreControl(0,false,true);else if(k==='Enter')scoreControl(0,true,false);else if(k.startsWith('Arrow'))scoreControl(({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2})[k],false,false);else if(scoreEntry&&/^Key[A-Z]$/.test(k)){const a=scoreEntry.initials.split('');if(scoreCursor<3){a[scoreCursor]=k.slice(3);scoreEntry.initials=a.join('');scoreCursor++;lastMenu=''}}return}
  const seat=net?.guest?1:keyboardSeat();
  if(seat===1&&!net?.running&&game.joinPick!==null&&game.mode==='play'){
@@ -147,13 +147,13 @@ addEventListener('keydown',e=>{
  }
  if(game.mode==='intro'&&waitingAudio){e.preventDefault();if(!e.repeat)sound.init();return}
  if((game.mode==='intro'||readingScene(game))&&e.code==='Space'){e.preventDefault();if(!e.repeat)skipFilm();return}
- if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code)&&!['play','fall','lose'].includes(game.mode))return;
- if(e.code==='Escape'&&['win','lose'].includes(game.mode)){action('KeyT');return}
- if(e.code.startsWith('Arrow')||e.code==='Space'||['Enter','NumpadEnter'].includes(e.code)&&['play','fall','lose'].includes(game.mode))e.preventDefault();
+ if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code)&&!['play','fall','lose','win'].includes(game.mode))return;
+ if(e.code==='Escape'&&['win','lose'].includes(game.mode)){if(resultDevice(game,'keyboard',true))action('KeyT');return}
+ if(e.code.startsWith('Arrow')||e.code==='Space'||['Enter','NumpadEnter'].includes(e.code)&&['play','fall','lose','win'].includes(game.mode))e.preventDefault();
  if(e.repeat)return;
  const k=actualKey(e.code==='NumpadEnter'?'Enter':e.code==='Semicolon'&&e.key.toLowerCase()==='m'?'KeyM':e.code);
  if(!k)return;
- sound.init();usingPad=false;keys.add(k);action(k);
+ sound.init();keys.add(k);if(!resultDevice(game,'keyboard',true))return;usingPad=false;action(k);
 });
 addEventListener('keyup',e=>keys.delete(actualKey(e.code==='NumpadEnter'?'Enter':e.code)));
 addEventListener('blur',()=>{
@@ -185,6 +185,7 @@ function frame(now){
  if(musicDialog.open||settings.open){if(touch)cancelTouches();const c=input();phoneHost.controls(c);requestAnimationFrame(frame);return}
  const cinematic=game.mode==='intro'||readingScene(game);
  acc+=Math.min(delta,cinematic ? .5 : .075);
+ resultDevice(game,'keyboard',keys.size>0);
  const controls=input(touch);
  const locked=audioBlocked();
  if(waitingAudio&&!locked&&game.mode==='intro'&&game.time>=introSounds[0][0])game.time=0;

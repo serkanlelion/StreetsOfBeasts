@@ -47,9 +47,24 @@ function label(str,x,y,size,color=paper,align='left',stroke=0,style='italic 1000
  if(stroke){ctx.lineWidth=stroke;ctx.strokeStyle=ink;ctx.strokeText(str,x,y)}
  ctx.fillStyle=color;ctx.fillText(str,x,y);
 }
+// Reuse a natural radial-light texture instead of rebuilding a GPU
+ // gradient for each item, lamp, impact and aura on every frame.
+const glowTextures=new Map();
 function glow(x,y,r,c){
- const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'transparent');
- rect(x-r,y-r,r*2,r*2,g);
+ if(!(r>0))return;
+ const dynamic=/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(c);
+ const alpha=dynamic?clamp(Number(dynamic[4]),0,1):1;
+ if(dynamic)c='rgb('+dynamic.slice(1,4).join(',')+')';
+ let texture=glowTextures.get(c);
+ if(!texture){
+  texture=document.createElement('canvas');texture.width=texture.height=256;
+  const p=texture.getContext('2d'),g=p.createRadialGradient(128,128,0,128,128,128);
+  g.addColorStop(0,c);g.addColorStop(1,'transparent');p.fillStyle=g;p.fillRect(0,0,256,256);
+  if(glowTextures.size>=48)glowTextures.delete(glowTextures.keys().next().value);
+  glowTextures.set(c,texture);
+ }
+ if(alpha!==1){ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(texture,x-r,y-r,r*2,r*2);ctx.restore()}
+ else ctx.drawImage(texture,x-r,y-r,r*2,r*2);
 }
 function pose(f){
  const hero=f.kind==='lion';
@@ -327,7 +342,7 @@ function draw(g,pad){
  if(g.mode==='intro'){drawIntro(g.time,pad);return}
  ctx.save();
  ctx.translate(-Math.round(g.cam)+Math.round(g.shake*(Math.random()-.5)),Math.round(g.shake*(Math.random()-.5)));
- scenery(g);
+ scenery(g);ambientScenery(g);
  if(g.mode==='title'){
   rect(0,0,W,H,'#0e0828a1');
   glow(912,379,446,'#fc433080');
@@ -406,6 +421,7 @@ function draw(g,pad){
   if(o.weapon)weapon(o.weapon,o.x,o.y-o.z,o.weapon==='knife'?-.08+o.age*.23:o.age*(o.weapon==='glass'?10:15),o.dir);else coconut(o.x,o.y-o.z,o.age*15*o.dir,.92);
  }
  energy(g,true);if(g.partner)energy({...g,hero:g.partner.hero,pick:g.p2},true);
+ for(const o of g.traps)if(o.kind==='vapeur'&&o.fired)steamTrap(o,true);
  for(const e of g.fx)impact(e);
  ctx.restore();
  hud(g,pad);drawArcadeHUD(g);

@@ -217,6 +217,7 @@ function input(touch){
  if(!pads.length)usingPad=false;
  const before=game.mode;
  for(const c of pads){
+  if(!resultDevice(game,'pad'+c.i,c.b.some(Boolean)||!!c.x||!!c.y))continue;
   if(c.edge>=0||c.dir){
    padCommand(c,pads.length);
    if(before!==game.mode)break;

@@ -100,7 +100,8 @@ function terrain(g){
  }
  for(const o of g.traps){
   const {x,y,rx,ry,age,wait,kind}=o;
-  const c=kind==='gel'?ice:kind==='vapeur'?paper:gold;
+  if(kind==='vapeur'){steamTrap(o,false);continue}
+  const c=kind==='gel'?ice:gold;
   oval(x,y,rx,ry,o.fired?'#ffffff66':'#e8063c80');
   ellipseLine(x,y,rx,ry,0,Math.PI*2,red,4);
   ellipseLine(x,y,rx,ry,-1.57,-1.57+6.283*clamp(age/wait,0,1),c,6);
@@ -113,6 +114,46 @@ function terrain(g){
    ctx.restore();
   }else label('!',x,y,34,paper,'center',5);
  }
+}
+// The old generic white spikes looked like another ground hit. Steam
+ // has a rising, expanding plume, a readable pre-warning and a foreground pass.
+function steamTrap(o,front){
+ const {x,y,rx,ry,age,wait,fired}=o;
+ if(!fired){
+  if(front)return;
+  oval(x,y,rx,ry,'#ec563a42');ellipseLine(x,y,rx,ry,0,Math.PI*2,'#ffb354',4);
+  ellipseLine(x,y,rx,ry,-1.57,-1.57+6.283*clamp(age/wait,0,1),paper,6);
+  for(let i=0;i<5;i++){
+   const px=x+(i-2)*rx*.27;
+   ctx.save();ctx.globalAlpha=.35+age/wait*.4;
+   oval(px,y+9,13,5,'#402334');oval(px,y-12-5*Math.sin(age*12+i),8,18,'#d7e9ef');ctx.restore();
+  }
+  label('VAPEUR !',x,y-61,20,gold,'center',5);return;
+ }
+ const u=clamp((age-wait)/.4,0,1),rise=Math.min(1,.32+u*3.1),fade=1-u*.8;
+ ctx.save();
+ if(!front){
+  oval(x,y,rx,ry,'#ffd3a45e');
+  for(let i=0;i<5;i++){
+   const px=x+(i-2)*rx*.3;
+   ctx.globalAlpha=fade*.88;
+   poly([px-11,y+7,px-25,y-108*rise,px-19,y-190*rise,px+25,y-202*rise,px+31,y-72*rise,px+11,y+7],'#d6ecf1');
+   for(let j=0;j<4;j++){
+    const v=j/3,dx=Math.sin(i*3+j*2+u*9)*14*v;
+    ctx.globalAlpha=fade*(.78-v*.19);
+    oval(px+dx,y-(34+j*42)*rise,15+v*20,24+v*18,'#f1faf9');
+   }
+  }
+ }else{
+  // Layer a translucent white mist in front of fighters, not opaque spikes.
+  for(let i=0;i<8;i++){
+   const v=i/7,px=x+Math.sin(i*2.9+u*5)*(rx*.78);
+   ctx.globalAlpha=fade*(.25+v*.14);
+   oval(px,y-(22+v*175)*rise,16+v*23,18+v*31,'#eefbff');
+  }
+  ctx.globalAlpha=fade*.4;oval(x,y-8,rx*.83,24,'#d6ecf1');
+ }
+ ctx.restore();
 }
 function bike(o){
  ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.face,1);

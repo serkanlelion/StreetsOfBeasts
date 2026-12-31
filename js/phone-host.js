@@ -183,6 +183,7 @@ class PhoneHost{
    const s=this.slots[i];if(!s.uid)continue;
    const available=this.healthy(i),p=available?s.packet:{x:0,y:0,hit:false},edges=new Set(s.edges);s.edges.clear();
    if(!available){if(mode==='play'){if(i===0){c.x=c.y=0;c.punch=false}else c.p2={x:0,y:0,punch:false}}continue}
+   if(!resultDevice(game,'phone'+i,!!p.hit||Math.abs(p.x)>.23||Math.abs(p.y)>.23||edges.size>0))continue;
    if(mode==='scores'&&i===0){scoreControl(this.menuDir(i,now),edges.has('c')||edges.has('a')||edges.has('p'),edges.has('r'));continue}
    if(['play','fall','lose'].includes(game.mode)){
     if(i===1&&game.joinPick!==null){joinCommand(this.menuDir(i,now),edges.has('c')||edges.has('a')||edges.has('p'),edges.has('r'));continue}
