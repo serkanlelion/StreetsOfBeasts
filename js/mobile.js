@@ -121,7 +121,8 @@ addEventListener('blur',cancelTouches);
 addEventListener('pagehide',interruptTouch);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptTouch()});
 function syncDeck(g,pad){
- const visible=mobileUI&&turnPhone.hidden&&g.mode==='play'&&!settings.open&&!musicDialog.open&&(!pad||g.duo||fingers.size);
+ const phoneTakesP1=typeof phoneHost!=='undefined'&&phoneHost.active&&phoneHost.expected[0];
+ const visible=mobileUI&&!phoneTakesP1&&turnPhone.hidden&&g.mode==='play'&&!settings.open&&!musicDialog.open&&(!pad||g.duo||fingers.size);
  if(!visible)cancelTouches();
  if(touchDeck.hidden===!!visible)touchDeck.hidden=!visible;
  if(visible)touchDeck.querySelector('[data-key="KeyI"]').classList.toggle('charged',(online.guest?g.partner.hero:g.hero).fury>=100);
