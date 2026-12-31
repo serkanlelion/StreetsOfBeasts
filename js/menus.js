@@ -89,7 +89,6 @@ function syncMenu(g,pad){
   if(saved)add(box,'saved',(pad?padLabel('level'):'N')+'   •   Reprendre   '+(saved.choice?'Choix final':'0'+saved.chapter+' / 0'+(saved.stage+1))+'   •   '+roster[saved.pick].name+(saved.duo?' + '+roster[saved.p2].name:''),()=>action('KeyN'));
   const row=block(box,'row');options(row);music(row);
   if(!phoneHost.active)add(nav,'duoNet','Duo en ligne',()=>online.open(),'menu');
-  if(!mobileUI||tvDevice||phoneHost.active)add(nav,'phoneControl','Téléphones comme manettes',()=>phoneHost.open(),'menu');
   add(nav,'replay','↻   Revoir l’intro',beginIntro,'menu');
  }else if(g.mode==='select'){
   add(nav,'switchLevel',(pad?padLabel('level'):'N')+'  •  Niveau suivant',()=>action('KeyN'),'switch');
@@ -108,7 +107,7 @@ function syncMenu(g,pad){
   const local=online.guest?g.partner.hero:g.hero;
   left.innerHTML='<small>'+local.profile.name+' &nbsp; / &nbsp; Niveau 0'+g.chapter+'</small><strong>PAUSE</strong>';
   const list=block(left,'','nav');
-  add(list,'resume','Reprendre   ▶',pause,'primary');options(list);if(phoneHost.active)add(list,'phoneControl','Téléphones comme manettes',()=>phoneHost.open());music(list);home(list);
+  add(list,'resume','Reprendre   ▶',pause,'primary');options(list);music(list);home(list);
   const help=block(box,'help');
   help.innerHTML='<h2>Commandes</h2>';
   const attack=pad?padLabel('punch'):keyName('KeyJ');

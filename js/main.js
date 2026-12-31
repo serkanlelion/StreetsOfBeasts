@@ -124,7 +124,7 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return;
- if(game.mode==='start'){e.preventDefault();if(!e.repeat)beginIntro();return}
+ if(game.mode==='start'){if(e.target.closest?.('#tvMode')&&['Enter','Space'].includes(e.code))return;e.preventDefault();if(!e.repeat)beginIntro();return}
  if(game.mode==='intro'&&waitingAudio){e.preventDefault();if(!e.repeat)sound.init();return}
  if((game.mode==='intro'||readingScene(game))&&e.code==='Space'){e.preventDefault();if(!e.repeat)skipFilm();return}
  if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;

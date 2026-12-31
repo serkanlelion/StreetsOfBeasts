@@ -74,8 +74,8 @@ function allowMusic(){
  if(soundtrack.scene!==cue(game)||finalBrass.phase)soundtrack.update(game);
  else if(player.paused&&!player.ended)soundtrack.play();
 }
-for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,()=>{
- if(!ready||portraitBlocked())return;
+for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,e=>{
+ if(!ready||portraitBlocked()||e.target.closest?.('#tvMode'))return;
  if(sound.ctx?.state==='suspended')sound.init();
  allowMusic();
 },{capture:true});
