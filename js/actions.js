@@ -1,5 +1,7 @@
 'use strict';
 // L'élévation z est indépendante de la ligne de combat y. Les ombres restent au sol.
+// Damage-based combo tiers: dividing identical damage into many hits cannot manufacture points.
+const chainValue=d=>2*d+Math.max(0,d-60)+2*Math.max(0,d-120);
 class Actions {
  target(){
   const h=this.hero;
@@ -16,11 +18,15 @@ class Actions {
   if(!f.hp||f.offscreen||f.mode==='leap')return;
   f.arrival=null;f.down=false;f.dazed=false;
   const boss=isBoss(f),armored=boss&&['warn','rush','wind','strike','signal','dash'].includes(f.mode);
-  const actual=armored?Math.ceil(dmg*.48):dmg;
+  const potential=armored?Math.ceil(dmg*.48):dmg,actual=Math.min(f.hp,potential);
   f.hp=Math.max(0,f.hp-actual);f.flash=.095;
   if(!f.hp||big&&!boss)this.drop(f);
   if(this.hero.mode!=='fury')this.gain(4);
-  this.chain=1.4;this.hits++;this.score+=actual*5+Math.min(15,this.hits)*10;
+  this.chain=1.4;this.hits++;
+  if(this.scoring===3){
+   const before=this.chainDamage||0;this.chainDamage=before+actual;
+   this.score+=actual*5+chainValue(this.chainDamage)-chainValue(before);
+  }else this.score+=potential*5+Math.min(15,this.hits)*10;
   if(boss&&(!f.hp||!f.voiceDelay)){
    // Titan already has his own animal hurt and KO voice; keep it.
    if(f.kind==='rhino'||!sound.voice?.(f,f.hp?'hurt':'ko'))

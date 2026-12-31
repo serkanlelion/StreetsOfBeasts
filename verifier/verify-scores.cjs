@@ -10,9 +10,14 @@ const empty=()=>({schema:1,solo:[],duo:[],recent:[],cursor:0,seenAt:[]});
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const board=fs.existsSync(boardPath)?JSON.parse(fs.readFileSync(boardPath,'utf8')):empty();
 if(board.schema!==1)throw Error('Invalid trusted board schema');
+const currentScoring=3;
 let migrated=false;
-if(board.scoring!==2){
- board.legacy={solo:board.solo||[],duo:board.duo||[]};board.solo=[];board.duo=[];board.scoring=2;migrated=true;
+if(board.scoring!==currentScoring){
+ const previous=board.scoring||1;
+ const archives=board.archives??={};
+ archives[previous]={solo:board.solo||[],duo:board.duo||[]};
+ if(board.legacy&&!archives[1])archives[1]=board.legacy;
+ board.solo=[];board.duo=[];board.scoring=currentScoring;migrated=true;
 }
 function engine(version){
  if(test&&version==='sob-replay-1')return ['data','campagne','actions','combat','district','game','replay'].map(n=>fs.readFileSync(path.join(root,'js',n+'.js'),'utf8')).join('\n');
@@ -59,8 +64,9 @@ function review(uid,q){
  const review={ticket:q.ticket,accepted:false,reason:'Rejeu invalide'};
  try{
   const verified=verify(q),owner=hash(uid).slice(0,20);
-  if(verified.scoring!==2){
-   const old=board.legacy??=( {solo:[],duo:[]} );
+  if(verified.scoring!==currentScoring){
+   const archives=board.archives??={};
+   const old=archives[verified.scoring]??={solo:[],duo:[]};
    const ranks=old[verified.mode];
    if(!ranks.some(r=>r.proofHash===verified.proofHash))old[verified.mode]=[...ranks,{...verified,initials:q.initials,owner,at:q.at,version:q.version}].sort((a,b)=>b.score-a.score).slice(0,100);
    review.reason='Ancien barème : score archivé, fais une nouvelle partie';

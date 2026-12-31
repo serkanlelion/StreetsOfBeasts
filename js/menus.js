@@ -112,7 +112,7 @@ function syncMenu(g,pad){
    }else{
     add(row,'scoreSolo','Solo',()=>rankSelectMode('solo'),scoreMode==='solo'?'primary':'');
     add(row,'scoreDuo','Duo',()=>rankSelectMode('duo'),scoreMode==='duo'?'primary':'');
-    add(row,'rankScope',scoreScope==='world'?'Local':'Mondial',rankChangeScope);
+    add(row,'rankScope',scoreScope==='world'?(scoreRecords().some(r=>(r.scoring??1)!==SCORING_RULE)?'Archives':'Local'):scoreScope==='archive'?'Local':'Mondial',rankChangeScope);
     if(rankOffer&&!rankBusy)add(row,'rankSubmit','Publier',askRankPublish);
     add(row,'scoreHome','Retour',homeScreen);
     if(scoreScope==='world'){

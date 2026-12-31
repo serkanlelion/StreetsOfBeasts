@@ -1,7 +1,7 @@
 'use strict';
 const END_DURATION=22.5;
 const ARCADE_CREDITS=3;
-const SCORING_RULE=2;
+const SCORING_RULE=3;
 const TIME_TARGETS=[180,180,180,195,195,210,225,240];
 const TIME_POINTS_PER_SECOND=50;
 const timeTarget=chapter=>TIME_TARGETS[chapter-1]??180;
@@ -52,11 +52,11 @@ class Game extends District{
  constructor(pick=0){
   super();
   this.filmHeld=false;this.sceneAge=0;this.brassTime=null;
-  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.primaryPad=false;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;this.levelTicks=0;this.speedBonus=0;this.healthBonus=0;
+  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.primaryPad=false;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;this.levelTicks=0;this.runTicks=0;this.speedBonus=0;this.healthBonus=0;
   this.held=null;this.items=[];this.shots=[];this.jump=0;this.use=0;this.noticeTime=0;
   this.mode='title';this.time=0;this.stage=0;this.cam=0;this.hero=fighter('lion',225,550);
   this.chapter=1;this.zones=level;this.pick=pick;const h=this.hero;h.profile=roster[pick];h.hp=h.maxHp=h.profile.hp;h.fury=0;h.credits=ARCADE_CREDITS;this.ultimate=0;this.rear=0;this.second=null;
-  this.enemies=[];this.fx=[];this.shake=0;this.freeze=0;this.score=0;this.hits=0;this.chain=0;
+  this.enemies=[];this.fx=[];this.shake=0;this.freeze=0;this.score=0;this.scoring=SCORING_RULE;this.hits=0;this.chain=0;this.chainDamage=0;
   this.wave=0;this.next=0;this.clear=false;this.buffer=0;this.evade=0;this.lock=0;this.kills=0;
  }
  start(chapter=this.chapter,stage=0,score=0,walkIn=stage===0,carry=null){
@@ -70,7 +70,7 @@ class Game extends District{
   }
   this.items=this.zones.flatMap((zone,i)=>zone.items.map(([pickup,x,y])=>({pickup,x:i*W+x,y})));
   this.props=this.zones.flatMap((zone,i)=>zone.props.map(o=>({...o,x:i*W+o.x})));
-  if(carry){this.runId=carry.runId||this.runId;for(const [i,h] of this.team.entries()){h.credits=clamp(Number.isInteger(carry.credits?.[i])?carry.credits[i]:ARCADE_CREDITS,0,ARCADE_CREDITS);if(carry.alive?.[i]===false){h.hp=0;act(h,'ko');h.age=1.2}}}
+  if(carry){this.runTicks=Number.isSafeInteger(carry.runTicks)?carry.runTicks:null;this.scoring=Number.isInteger(carry.scoring)?carry.scoring:2;this.runId=carry.runId||this.runId;for(const [i,h] of this.team.entries()){h.credits=clamp(Number.isInteger(carry.credits?.[i])?carry.credits[i]:ARCADE_CREDITS,0,ARCADE_CREDITS);if(carry.alive?.[i]===false){h.hp=0;act(h,'ko');h.age=1.2}}}
   this.enter(stage);
   this.entrance=walkIn?1.12:0;
   if(this.entrance)for(const h of this.team)if(h.hp){h.x-=340;act(h,'walk')}
@@ -85,7 +85,7 @@ class Game extends District{
   }else this.save();
  }
  continuation(){
-  return {runId:this.runId,credits:this.team.map(h=>h.credits),alive:this.team.map(h=>!!h.hp)};
+  return {runId:this.runId,scoring:this.scoring,runTicks:this.runTicks,credits:this.team.map(h=>h.credits),alive:this.team.map(h=>!!h.hp)};
  }
  openJoin(){
   if(this.mode!=='play'||this.duo||this.partner||this.joinPick!==null)return false;
@@ -183,7 +183,7 @@ class Game extends District{
   if(protectedByFury||h.grace||!h.hp||h.z>(isBoss(f)?95:61))return;
   h.z=0;h.kick=false;this.release();this.gain(10);this.rear=0;h.link=0;
   h.hp=Math.max(0,h.hp-power);h.grace=1.05;h.flash=.12;h.vx=f.face*(power>=15?960:565);
-  h.step=0;h.delay=0;this.hits=0;this.buffer=0;
+  h.step=0;h.delay=0;this.hits=0;this.chainDamage=0;this.buffer=0;
   this.burst(h.x-f.face*36,h.y-110,f.face,true,'#ff496e');sound.play('ouch');
   act(h,h.hp?'hurt':'ko');sound.voice?.(h,h.hp?'hurt':'ko');
   // A taunt follows a real successful hit, never an arrival or a missed attack.
@@ -335,7 +335,7 @@ class Game extends District{
   }
   const previous=this.time;
   this.time+=dt;
-  if(['play','fall','lose'].includes(this.mode))this.levelTicks+=Math.round(dt*120);
+  if(['play','fall','lose'].includes(this.mode)&&!(this.mode==='lose'&&!this.team.some(h=>h.credits>0))){const ticks=Math.round(dt*120);this.levelTicks+=ticks;if(Number.isSafeInteger(this.runTicks))this.runTicks+=ticks;}
   if(this.mode==='intro'||this.mode==='ending'){
    const cues=this.mode==='intro'?introSounds:endingSounds[this.dark?'bad':'good'];
    for(const [at,key] of cues)if(this.time>=at&&previous<at)sound.play(key);
@@ -348,7 +348,7 @@ class Game extends District{
   this.shake=Math.max(0,this.shake-51*dt);
   for(const e of this.fx)e.age+=dt;
   this.fx=this.fx.filter(e=>e.age<e.life);
-  this.chain=Math.max(0,this.chain-dt);if(!this.chain)this.hits=0;
+  this.chain=Math.max(0,this.chain-dt);if(!this.chain){this.hits=0;this.chainDamage=0;}
   const left=this.stage*W,group=this.team;
   if(this.mode==='fall'){
    for(const h of group)tickFighter(h,dt);

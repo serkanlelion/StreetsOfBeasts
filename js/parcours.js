@@ -502,7 +502,24 @@ function ambientScenery(g){
  for(let j=0;j<g.zones.length;j++){
   const x=j*W;if(x+W<=g.cam||x>=g.cam+W)continue;
   const scene=g.zones[j].scene;
-  if(scene==='acier7'){
+  if(scene==='ocean'||scene==='rues1'){
+   const sea=scene==='ocean';
+   const [l,r,top,bottom]=sea?[142,1130,232,272]:[727,1051,265,319];
+   ctx.save();ctx.beginPath();ctx.rect(x+l,top,r-l,bottom-top);ctx.clip();
+   for(let i=0;i<(sea?22:14);i++){
+    const y=top+((i*17.31)%(bottom-top)),u=(i*.417+t*(sea?.16:.09))%1;
+    const px=x+l+u*(r-l),a=(.5+.5*Math.sin(t*2.35+i*2.19))*Math.sin(Math.PI*u);
+    const len=(sea?28:17)+(i*7%34);
+    ctx.globalAlpha=.11+.29*a;rect(px-len/2,y,len,1.1,'#7beeff');
+    ctx.globalAlpha=.18*a;rect(px-len*.21,y+1,len*.42,1,'#f3ffff');
+   }
+   ctx.restore();
+  }else if(scene==='fetes2'){
+   // Navigation instrument lamps; the ship's helm stays fixed.
+   ctx.save();ctx.globalAlpha=.35+.45*pulse(2.4,3.8);glow(x+970,294,45,'#74ffb76a');ctx.restore();
+  }else if(scene==='fetes3'){
+   for(const px of [427,928]){ctx.save();ctx.globalAlpha=.12+.21*pulse(px*.007,5.1);glow(x+px,71,100,'#ff74665b');ctx.restore()}
+  }else if(scene==='acier7'){
    // The existing amber lanterns on the ship's bulkhead breathe gently.
    for(const px of [274,1013]){ctx.save();ctx.globalAlpha=.18+.4*pulse(px*.013,4.2);glow(x+px,144,65,'#ffbf557a');ctx.restore()}
   }else if(scene==='rues3'){
@@ -524,6 +541,61 @@ function ambientScenery(g){
   }
  }
 }
+// A distinct material marks the ship's bridge and the final executive office.
+const specialFloors=new Map();
+function specialFloor(scene){
+ if(specialFloors.has(scene))return specialFloors.get(scene);
+ const layer=surface(W,H-sill),original=ctx;
+ try{
+  ctx=layer.getContext('2d');const h=H-sill;
+  if(scene==='fetes2'){
+   const wood=ctx.createLinearGradient(0,0,0,h);
+   wood.addColorStop(0,'#80543c');wood.addColorStop(.35,'#51313a');wood.addColorStop(1,'#21182e');
+   rect(0,0,W,h,wood);
+   ctx.globalAlpha=.27;ctx.drawImage(pavement(3),0,0);ctx.globalAlpha=1;
+   let seed=591;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<2400;i++){
+    const y=rnd()*h,x=rnd()*W;
+    rect(x,y,9+rnd()*53,1.1,i%3?'#dda77412':'#1a112b30');
+   }
+   for(const [i,y] of [5,23,48,80,120,168,224,288].entries()){
+    rect(0,y,W,3,'#20152b');rect(0,y+3,W,1,'#cc98666e');
+    if(i)for(let x=45+(i%3)*146;x<W;x+=245)rect(x,y-((i+2)*4),2,(i+2)*4,'#352034aa');
+   }
+   for(const x of [0,W-15])metalBar(x,0,15,h,true);
+   rect(0,0,W,7,'#2c182b');rect(0,7,W,3,'#a27948');
+  }else{
+   // Gold-trimmed runner, projected into the same depth plane as the fighters.
+   const vertices=[422,8,858,8,1110,h,170,h];
+   ctx.save();ctx.beginPath();for(let i=0;i<vertices.length;i+=2)ctx.lineTo(vertices[i],vertices[i+1]);ctx.closePath();ctx.clip();
+   const velvet=ctx.createLinearGradient(0,0,0,h);velvet.addColorStop(0,'#832745');velvet.addColorStop(.57,'#64152e');velvet.addColorStop(1,'#3b142c');rect(0,0,W,h,velvet);
+   ctx.globalAlpha=.09;ctx.drawImage(pavement(8),0,0);ctx.globalAlpha=1;
+   for(const d of [-1,1]){
+    for(const [pad,w,col] of [[5,13,'#311527'],[16,6,'#d7a564'],[27,3,'#e7c287'],[37,2,'#ac654c']]){
+     const a=640+d*(218-pad),b=640+d*(470-pad);
+     poly([a,8,a-d*w,8,b-d*w*1.6,h,b,h],col);
+    }
+    for(let i=0;i<8;i++){
+     const y=21+i*i*4.6,x=640+d*(183+221*y/h),r=4+6*y/h;
+     poly([x,y-r,x+d*r,y,x,y+r,x-d*r,y],'#b27b54ac');
+    }
+   }
+   // Woven heraldic diamond, rather than a second statue or logo.
+   const y=150;ellipseLine(640,y,92,34,0,Math.PI*2,'#cf985b65',2.4);
+   poly([640,y-28,711,y,640,y+28,569,y],'#37182c55');
+   ellipseLine(640,y,63,22,0,Math.PI*2,'#d6a56d70',2);
+   ctx.restore();
+  }
+ }finally{ctx=original}
+ specialFloors.set(scene,layer);return layer;
+}
+function floorDetails(g){
+ for(let j=0;j<g.zones.length;j++){
+  const x=j*W,scene=g.zones[j].scene;
+  if(x+W<=g.cam||x>=g.cam+W||!['fetes2','fetes3'].includes(scene))continue;
+  ctx.drawImage(specialFloor(scene),x,sill);
+ }
+}
 function streets(g){
  for(let j=0;j<g.zones.length;j++){
   const x=j*W;
@@ -538,6 +610,7 @@ function streets(g){
   }
  }
  floorLines(g);
+ floorDetails(g);
  for(let j=1;j<g.zones.length;j++)if(Math.abs(j*W-g.cam-640)<1000)threshold(g,j);
  for(let j=g.stage;j<=Math.min(g.stage+1,7);j++)if(g.zones[j]?.hazard==='^'&&j*W<g.cam+W)deck(g,j);
 }

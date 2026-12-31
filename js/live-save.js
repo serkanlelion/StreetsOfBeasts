@@ -109,6 +109,8 @@ function restoreLive(automatic=false){
   // Graph is restored as a whole; sets and enemy references remain intact.
   for(const k of Object.keys(game))if(!Object.hasOwn(g,k))delete game[k];
   Object.assign(game,g);
+  if(!Number.isInteger(game.scoring))game.scoring=2;
+  game.chainDamage??=0;
   rankReplay.reset();
   const proof=record.proof;
   if(record.engine===RANK_VERSION&&proof?.runId===game.runId&&proof.data?.v===RANK_VERSION&&

@@ -201,7 +201,7 @@ function frame(now){
  soundtrack.update(game);
  if(touch){adaptRender(game,delta);syncDeck(game,usingPad)}
  draw(game,usingPad);warmScenery(game);syncMenu(game,usingPad);
- byId('unlock').hidden=game.mode==='start'||!locked;
+ byId('unlock').hidden=['start','scores'].includes(game.mode)||!locked;
  requestAnimationFrame(frame);
 }
 loadArt().then(()=>{

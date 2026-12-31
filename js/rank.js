@@ -4,7 +4,7 @@ const rankBoardUrl='https://raw.githubusercontent.com/serkanlelion/StreetsOfBeas
 try{rankPending=JSON.parse(localStorage.getItem('sob-rank-pending'));const saved=JSON.parse(localStorage.getItem('sob-rank-offer'));if(saved?.entry&&saved.proof?.ops?.length)rankOffer=saved}catch{}
 const rankRows=()=>rankBoard?.[scoreMode]||[];
 const rankPageCount=()=>Math.max(1,Math.ceil(rankRows().length/10));
-function rankChangeScope(){scoreScope=scoreScope==='local'?'world':'local';scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
+function rankChangeScope(){scoreScope=scoreScope==='local'?'world':scoreScope==='world'&&scoreRecords().some(r=>(r.scoring??1)!==SCORING_RULE)?'archive':'local';scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
 function rankSelectMode(mode){scoreMode=mode;scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
 async function fetchRankBoard(){
  if(rankLoading)return;
@@ -50,7 +50,7 @@ async function packProof(proof){
 function offerRank(entry,proof){
  rankOffer=proof?{entry:{...entry},proof}:null;rankConfirm=false;
  try{if(rankOffer)localStorage.setItem('sob-rank-offer',JSON.stringify(rankOffer));else localStorage.removeItem('sob-rank-offer')}catch{}
- if(!proof)rankStatus='Pour publier : commence une nouvelle partie complète, sans reprise de sauvegarde.';
+ if(!proof)rankStatus='Pour publier : une partie complète sur la même version du jeu.';
  else rankStatus='';
 }
 function askRankPublish(){if(!rankOffer||rankBusy)return;rankConfirm=true;lastMenu=''}
