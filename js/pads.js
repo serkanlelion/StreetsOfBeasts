@@ -134,7 +134,7 @@ function readController(p,i){
 function localPadSeat(i,count){
  if(typeof online!=='undefined'&&online.running)return 0;
  if(typeof phoneHost!=='undefined'&&phoneHost.active){if(phoneHost.healthy(0)&&!phoneHost.healthy(1))return 1;if(phoneHost.healthy(1)&&!phoneHost.healthy(0))return 0;}
- return count===1&&game.duo?1:i;
+ return count===1&&(game.duo||game.joinPick!==null&&!game.primaryPad)?1:i;
 }
 function padCommand(c,count){
  const {i,type,edges,edge,dir,ok,cancel}=c;
@@ -150,7 +150,10 @@ function padCommand(c,count){
   return;
  }
  if(game.mode==='scores'){scoreControl(dir,ok||edges[9],cancel);return}
- const seat=localPadSeat(i,count);
+ let seat=localPadSeat(i,count);
+ // A keyboard/touch player can also invite the first unused physical pad.
+ // Once a pad has actually moved J1, its START remains pause.
+ if(game.mode==='play'&&!game.duo&&!game.primaryPad&&count===1&&edges[9]&&!online.active&&!(phoneHost.active&&(phoneHost.healthy(0)||phoneHost.healthy(1))))seat=1;
  if(['play','fall','lose'].includes(game.mode)){
   if(seat===1&&game.joinPick!==null&&joinCommand(dir,ok||edges[9],cancel))return;
   if(edges[9]&&arcadeStart(online.running?(online.guest?1:0):seat))return;
@@ -214,6 +217,7 @@ function input(touch){
   if(!(typeof online!=='undefined'&&online.running)&&localPadSeat(c.i,pads.length)===1){if(game.partner)p2={x:c.x,y:c.y,punch:hit}}
   else if(!c.i){
    if(c.x||c.y){x=c.x;y=c.y}
+   if(!game.duo&&(c.x||c.y||hit||c.edge>=0&&!c.edges[9]))game.primaryPad=true;
    punch=punch||hit;
   }
  }

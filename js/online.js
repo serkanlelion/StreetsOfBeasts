@@ -129,7 +129,7 @@ class OnlineDuo{
   if(name==='pause'&&(game.mode==='play'||readingScene(game)&&!game.filmHeld))pause();
   else if(name==='resume'&&(game.mode==='pause'||readingScene(game)&&game.filmHeld))pause();
   else if(name==='skip'&&readingScene(game))skipFilm();
-  else if(name==='next'&&['win','lose'].includes(game.mode))confirmPlay();
+  else if(name==='next'&&game.mode==='win')confirmPlay();
   else return;
   this.snapshot(true);
  }

@@ -60,7 +60,7 @@ function confirmPlay(){
  else if(game.mode==='scores')scoreControl(0,true,false);
  else if(game.mode==='pause')pause();
  else if(game.mode==='title'){game.mode='select';game.time=0}
- else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.start();}
+ else if(game.mode==='select'){if(phoneHost.active)phoneHost.expectPlayers();game.primaryPad=usingPad&&controllers().length>0;game.start();}
  else if(game.mode==='win'){
   if(game.chapter===8){game.mode='choice';game.time=0;game.dark=false}
   else game.start(game.chapter+1,0,game.score,true,game.continuation());
@@ -87,7 +87,7 @@ function action(k){
   if(dx){choose('pick',dx);return}
  }
  if(game.mode==='choice'&&['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){game.dark=['ArrowRight','KeyD'].includes(k);sound.play('pickup');return}
- if(k==='KeyN'&&game.mode==='title'&&checkpoint()){game.resume(checkpoint());return}
+ if(k==='KeyN'&&game.mode==='title'&&checkpoint()){game.primaryPad=usingPad&&controllers().length>0;game.resume(checkpoint());return}
  if(k==='KeyN'&&game.mode==='win'){confirmPlay();return}
  if(k==='KeyO'&&game.mode==='pause'&&(!game.pick||game.duo&&!game.p2)){
   game.backfist=!game.backfist;

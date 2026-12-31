@@ -43,7 +43,7 @@ class Game extends District{
  constructor(pick=0){
   super();
   this.filmHeld=false;this.sceneAge=0;this.brassTime=null;
-  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;
+  this.duo=false;this.p2=1;this.partner=null;this.joinPick=null;this.joinPending=0;this.primaryPad=false;this.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);this.practice=false;this.point=null;this.traps=[];this.props=[];this.rider=null;this.elapsed=0;this.dark=false;this.bonus=0;
   this.held=null;this.items=[];this.shots=[];this.jump=0;this.use=0;this.noticeTime=0;
   this.mode='title';this.time=0;this.stage=0;this.cam=0;this.hero=fighter('lion',225,550);
   this.chapter=1;this.zones=level;this.pick=pick;const h=this.hero;h.profile=roster[pick];h.hp=h.maxHp=h.profile.hp;h.fury=0;h.credits=ARCADE_CREDITS;this.ultimate=0;this.rear=0;this.second=null;
@@ -51,8 +51,8 @@ class Game extends District{
   this.wave=0;this.next=0;this.clear=false;this.buffer=0;this.evade=0;this.lock=0;this.kills=0;
  }
  start(chapter=this.chapter,stage=0,score=0,walkIn=stage===0,carry=null){
-  const {duo,p2,practice}=this;
-  Object.assign(this,new Game(this.pick),{duo,p2,practice,score});this.mode='play';
+  const {duo,p2,practice,primaryPad}=this;
+  Object.assign(this,new Game(this.pick),{duo,p2,practice,primaryPad,score});this.mode='play';
   this.chapter=chapter;this.zones=campaign[chapter-1].zones;
   this.hero.x+=stage*W;
   if(duo){
