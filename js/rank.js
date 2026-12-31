@@ -2,22 +2,30 @@
 let scoreScope='local',scorePage=0,rankOffer=null,rankConfirm=false,rankBusy=false,rankStatus='',rankBoard=null,rankLoading=false,rankBackend=null,rankPending=null;
 const rankBoardUrl='https://raw.githubusercontent.com/serkanlelion/StreetsOfBeasts/main/scores.json';
 try{rankPending=JSON.parse(localStorage.getItem('sob-rank-pending'));const saved=JSON.parse(localStorage.getItem('sob-rank-offer'));if(saved?.entry&&saved.proof?.ops?.length)rankOffer=saved}catch{}
-const rankRows=()=>rankBoard?.[scoreMode]||[];
+const worldScoreScope=()=>scoreScope==='world'||scoreScope==='worldArchive';
+const archivedWorldRows=mode=>Object.entries(rankBoard?.archives||{}).sort((a,b)=>Number(b[0])-Number(a[0])).flatMap(([version,board])=>(board[mode]||[]).map(r=>({...r,scoring:Number(version)})));
+const hasWorldArchive=()=>['solo','duo'].some(mode=>archivedWorldRows(mode).length);
+const hasLocalArchive=()=>scoreRecords().some(r=>(r.scoring??1)!==SCORING_RULE);
+const nextScoreScope=()=>scoreScope==='local'?'world':scoreScope==='world'&&hasWorldArchive()?'worldArchive':worldScoreScope()&&hasLocalArchive()?'archive':'local';
+const rankScopeLabel=()=>({local:'Local',world:'Mondial',worldArchive:'Archives mondiales',archive:'Archives locales'})[nextScoreScope()];
+const rankRows=()=>scoreScope==='worldArchive'?archivedWorldRows(scoreMode):rankBoard?.[scoreMode]||[];
 const rankPageCount=()=>Math.max(1,Math.ceil(rankRows().length/10));
-function rankChangeScope(){scoreScope=scoreScope==='local'?'world':scoreScope==='world'&&scoreRecords().some(r=>(r.scoring??1)!==SCORING_RULE)?'archive':'local';scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
-function rankSelectMode(mode){scoreMode=mode;scorePage=0;lastMenu='';if(scoreScope==='world')fetchRankBoard()}
+function rankChangeScope(){scoreScope=nextScoreScope();scorePage=0;lastMenu='';if(worldScoreScope())fetchRankBoard()}
+function rankSelectMode(mode){scoreMode=mode;scorePage=0;lastMenu='';if(worldScoreScope())fetchRankBoard()}
 async function fetchRankBoard(){
  if(rankLoading)return;
  rankLoading=true;lastMenu='';
  try{
-  const url=phoneEmulator?'scores.json':rankBoardUrl;
+  const url=phoneEmulator||location.hostname==='serkanlelion.github.io'?'scores.json':rankBoardUrl;
   const r=await fetch(url+'?v='+Math.floor(Date.now()/30000),{cache:'no-store'});
   if(!r.ok)throw Error('Classement indisponible');
   const data=await r.json();if(data.schema!==1)throw Error('Version');
   const safe=x=>Array.isArray(x)?x.filter(o=>o&&/^[A-Z0-9]{3}$/.test(o.initials)&&Number.isSafeInteger(o.score)&&o.score>0&&typeof o.heroes==='string'&&o.heroes.length<=32).slice(0,100):[];
-  rankBoard={solo:data.scoring===SCORING_RULE?safe(data.solo):[],duo:data.scoring===SCORING_RULE?safe(data.duo):[],recent:Array.isArray(data.recent)?data.recent:[]};
+  const archives={};for(const [v,b] of Object.entries(data.archives||{}))if(/^\d+$/.test(v)&&Number(v)<SCORING_RULE&&b){archives[v]={solo:safe(b.solo),duo:safe(b.duo)}}
+  if(data.scoring<SCORING_RULE)archives[data.scoring]={solo:safe(data.solo),duo:safe(data.duo)};
+  rankBoard={solo:data.scoring===SCORING_RULE?safe(data.solo):[],duo:data.scoring===SCORING_RULE?safe(data.duo):[],archives,recent:Array.isArray(data.recent)?data.recent:[]};
   const match=rankPending&&rankBoard.recent.find(r=>r.ticket===rankPending.ticket);
-  if(match){rankStatus=match.accepted?'Score vérifié et accepté.':'Score refusé par le contrôle : '+(match.reason||'rejeu invalide');rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
+  if(match){rankStatus=match.archived||match.reason?.startsWith('Ancien barème')?'Score vérifié et archivé (ancien barème).':match.accepted?'Score vérifié et accepté.':'Score refusé par le contrôle : '+(match.reason||'rejeu invalide');rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
   else if(rankPending&&Date.now()-rankPending.at>172800000){rankStatus='Délai de vérification expiré.';rankPending=null;try{localStorage.removeItem('sob-rank-pending')}catch{}}
   else if(rankPending&&!rankStatus)rankStatus='Partie en attente de vérification.';
  }catch{if(!rankBoard)rankStatus='Classement mondial indisponible. Réessaie plus tard.'}

@@ -112,10 +112,10 @@ function syncMenu(g,pad){
    }else{
     add(row,'scoreSolo','Solo',()=>rankSelectMode('solo'),scoreMode==='solo'?'primary':'');
     add(row,'scoreDuo','Duo',()=>rankSelectMode('duo'),scoreMode==='duo'?'primary':'');
-    add(row,'rankScope',scoreScope==='world'?(scoreRecords().some(r=>(r.scoring??1)!==SCORING_RULE)?'Archives':'Local'):scoreScope==='archive'?'Local':'Mondial',rankChangeScope);
+    add(row,'rankScope',rankScopeLabel(),rankChangeScope);
     if(rankOffer&&!rankBusy)add(row,'rankSubmit','Publier',askRankPublish);
     add(row,'scoreHome','Retour',homeScreen);
-    if(scoreScope==='world'){
+    if(worldScoreScope()){
      add(nav,'rankRefresh','↻',fetchRankBoard,'rankRefresh');
      if(rankPageCount()>1){const pages=block(nav,'row rankPages');add(pages,'rankPrev','‹',()=>{scorePage=Math.max(0,scorePage-1);lastMenu=''});add(pages,'rankNext','›',()=>{scorePage=Math.min(rankPageCount()-1,scorePage+1);lastMenu=''})}
     }

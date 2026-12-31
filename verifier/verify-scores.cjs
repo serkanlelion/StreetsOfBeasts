@@ -69,7 +69,7 @@ function review(uid,q){
    const old=archives[verified.scoring]??={solo:[],duo:[]};
    const ranks=old[verified.mode];
    if(!ranks.some(r=>r.proofHash===verified.proofHash))old[verified.mode]=[...ranks,{...verified,initials:q.initials,owner,at:q.at,version:q.version}].sort((a,b)=>b.score-a.score).slice(0,100);
-   review.reason='Ancien barème : score archivé, fais une nouvelle partie';
+   review.accepted=true;review.archived=true;review.reason='Ancien barème : score archivé, fais une nouvelle partie';review.score=verified.score;
   }
   else if([...board.solo,...board.duo].some(r=>r.proofHash===verified.proofHash)){
    review.reason='Replay déjà enregistré';

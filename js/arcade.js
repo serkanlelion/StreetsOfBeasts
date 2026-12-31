@@ -55,17 +55,17 @@ function drawScores(g){
  rect(0,0,W,H,'#100d2b');glow(640,255,620,'#323064aa');
  label('TABLEAU DES SCORES',640,78,59,gold,'center',7);
  label(scoreMode==='solo'?'SOLO':'DUO  /  SCORE COMMUN',640,127,23,ice,'center');
- const rows=scoreScope==='world'?rankRows().slice(scorePage*10,scorePage*10+10):scoreRecords().filter(r=>r.mode===scoreMode&&((r.scoring??1)===SCORING_RULE)===(scoreScope==='local')).sort(sortRecords).slice(0,10);
+ const rows=worldScoreScope()?rankRows().slice(scorePage*10,scorePage*10+10):scoreRecords().filter(r=>r.mode===scoreMode&&((r.scoring??1)===SCORING_RULE)===(scoreScope==='local')).sort(sortRecords).slice(0,10);
  label('RANG',185,183,18,ice);label('JOUEUR',320,183,18,ice);label('COMBATTANTS',485,183,18,ice);label('POINTS',1084,183,18,ice,'right');label(scoreScope==='archive'?'BARÈME':'TEMPS',926,183,18,ice,'right');
  rows.slice(0,scoreEntry||rankConfirm?6:10).forEach((r,i)=>{
   const y=219+i*35;slab(161,y-20,955,31,i%2?'#2a234b':'#1b1736',8);
-  label(String((scoreScope==='world'?scorePage*10:0)+i+1).padStart(2,'0'),201,y,23,i===0&&scorePage===0?gold:paper);
-  label(r.initials,340,y,23,paper);label(r.heroes||'',485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,r.scoring===undefined||r.scoring===1?'#b8b1ce':gold,'right');if(scoreScope==='archive')label('V'+(r.scoring??1),926,y,19,'#b8b1ce','right');else if(scoreScope!=='archive'&&Number.isSafeInteger(r.ticks))label(levelClock(r.ticks),926,y,19,paper,'right');
+  label(String((worldScoreScope()?scorePage*10:0)+i+1).padStart(2,'0'),201,y,23,i===0&&scorePage===0?gold:paper);
+  label(r.initials,340,y,23,paper);label((r.heroes||'')+(scoreScope==='worldArchive'?'  · V'+r.scoring:''),485,y,20,paper);label(String(r.score).padStart(6,'0'),1084,y,23,r.scoring===undefined||r.scoring===1?'#b8b1ce':gold,'right');if(scoreScope==='archive')label('V'+(r.scoring??1),926,y,19,'#b8b1ce','right');else if(scoreScope!=='archive'&&Number.isSafeInteger(r.ticks))label(levelClock(r.ticks),926,y,19,paper,'right');
  });
- if(!rows.length)label(scoreScope==='world'&&rankLoading?'CHARGEMENT…':scoreScope==='world'&&!rankBoard?'CLASSEMENT INDISPONIBLE':'AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
+ if(!rows.length)label(worldScoreScope()&&rankLoading?'CHARGEMENT…':worldScoreScope()&&!rankBoard?'CLASSEMENT INDISPONIBLE':'AUCUN RECORD POUR LE MOMENT',640,277,27,paper,'center');
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
  else{
-  label(scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):scoreScope==='archive'?'Anciens records locaux / ancien barème':'Classement local sur cet appareil',640,151,16,paper,'center');
+  label(scoreScope==='worldArchive'?'Archives mondiales / anciens barèmes'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):scoreScope==='archive'?'Anciens records locaux / ancien barème':'Classement local sur cet appareil',640,151,16,paper,'center');
   if(rankConfirm){label('Publier les initiales et le replay des commandes pour vérification ?',640,505,20,gold,'center');label('Replay consultable pour vérification, nettoyage prévu après 48 h. Aucun nom de compte.',640,535,16,paper,'center')}
   else if(rankStatus)label(rankStatus,640,559,17,gold,'center');
   if(scoreScope==='world'&&!rankConfirm&&!rankStatus&&!rankOffer)label('Partie classée : départ niveau 1. F5 autorisé sur la même version.',640,559,17,paper,'center');
