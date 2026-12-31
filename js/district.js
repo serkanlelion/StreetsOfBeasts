@@ -28,12 +28,13 @@ class District extends Combat{
   if(!this.practice)try{localStorage.setItem(saveKey,JSON.stringify(this.point))}catch{}
  }
  enter(stage){
+  const crossed=this.clear&&stage===this.stage+1;
   this.stage=stage;this.cam=stage*W;this.wave=0;this.next=0;this.clear=false;this.opening=true;
   this.elapsed=0;this.recovered=false;this.traps=[];this.rider=null;this.pass=0;this.nextTrap=1.2;
   this.ride=this.zones[stage].hazard==='^'?{duration:stage===7?13:10,arrived:false,beat:0}:null;
   for(const h of this.team){
    if(!h.hp){act(h,'ko');h.age=1.2}
-   h.x=clamp(h.x,this.cam+90,this.cam+W-90);
+   h.x=clamp(h.x,this.cam+(crossed?70:90),this.cam+W-90);
   }
   if([0,4,7].includes(stage))this.save();
  }

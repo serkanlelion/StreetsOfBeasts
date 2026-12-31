@@ -365,6 +365,7 @@ class Game extends District{
    return;
   }
   this.lock=Math.max(0,this.lock-dt);
+  const scrollFrom=this.clear&&this.duo?group.map(h=>({x:h.x,y:h.y,walk:h.walk,age:h.age,mode:h.mode})):null;
   for(const member of group){
    const other=member!==group[0];if(other)this.swap();
    const h=this.hero;tickFighter(h,dt);h.joinAge=Math.max(0,(h.joinAge||0)-dt);
@@ -434,8 +435,31 @@ class Game extends District{
   }
   if(this.clear){
    const goal=clamp((lead()-left-640)*1.5,0,W)+left;
-   this.cam+=clamp(goal-this.cam,-700*dt,700*dt);
-   for(const h of group)h.x=clamp(h.x,this.cam+70,this.cam+W-72);
+   let scroll=clamp(goal-this.cam,-700*dt,700*dt);
+   // A living partner at the trailing edge follows at their own walking pace.
+   // The leading player never has to wait for the other controller to move.
+   if(scroll>0&&scrollFrom)for(const [i,h] of group.entries()){
+    if(!h.hp)continue;
+    const allowance=Math.max(0,scrollFrom[i].x-(this.cam+70))+h.profile.speed*dt;
+    scroll=Math.min(scroll,allowance);
+   }
+   this.cam+=scroll;
+   for(const [i,h] of group.entries()){
+    if(!h.hp)continue;
+    const x=clamp(h.x,this.cam+70,this.cam+W-72),forced=x-h.x;
+    h.x=x;
+    // Use real world displacement rather than adding the attempted leftward
+    // walk and the screen correction together. Keep attack/jump poses intact.
+    if(forced>.001&&scrollFrom&&['idle','walk'].includes(h.mode)&&!(h.z>3)){
+     const old=scrollFrom[i],dx=h.x-old.x,dy=h.y-old.y;
+     if(Math.hypot(dx,dy)>.01){
+      if(h.mode!=='walk')act(h,'walk');
+      if(old.mode==='walk')h.age=old.age+dt;
+      if(Math.abs(dx)>.01)h.face=sign(dx);
+      h.walk=old.walk+Math.hypot(dx,dy*1.28)/222;
+     }else{act(h,'idle');h.walk=old.walk}
+    }
+   }
    if(lead()>=left+W+192&&this.cam>=left+W)this.enter(this.stage+1)
   }
  }
