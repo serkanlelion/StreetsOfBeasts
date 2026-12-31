@@ -33,7 +33,7 @@ button.primary{color:#100b28;background:#ffcd35}
 </main>
 <div id="touchDeck" hidden aria-label="Commandes du joueur 1">
  <div id="stick" aria-label="Déplacement"><i></i></div>
- <button id="pauseTouch" type="button" aria-label="Start / Pause">Ⅱ START / PAUSE</button>
+ <button id="pauseTouch" type="button" aria-label="Start / Pause">START</button>
  <button data-key="KeyJ" id="strikeTouch"><svg viewBox="0 0 32 32"><path d="M7 25 6 19Q1 15 4 11L7 12V6Q9 2 12 6Q14 1 17 5Q21 2 22 7Q28 4 27 12L26 19 22 25Z M8 28H22M12 6V12M17 5V11M22 7V12M7 12 15 14 14 18H9"/></svg>Frappe</button>
  <button data-key="Space" id="jumpTouch"><svg viewBox="0 0 32 32"><path d="M5 17 16 6 27 17M16 7V26M6 26H9M23 26H26"/></svg>Saut</button>
  <button data-key="KeyK" id="dashTouch"><svg viewBox="0 0 32 32"><path d="m6 7 9 9-9 9m11-18 9 9-9 9"/></svg>Esquive</button>
@@ -56,7 +56,7 @@ button.primary{color:#100b28;background:#ffcd35}
  <h2>Manette virtuelle</h2>
  <div id="touchLayoutEditor">
   <p id="touchLayoutHint" role="status">Touche deux boutons pour échanger leurs emplacements.</p>
-  <div id="touchLayoutPreview"><div class="layoutStick" aria-hidden="true"><em>START / PAUSE</em><i></i><small>Déplacement</small></div><div id="touchLayoutButtons" aria-label="Emplacements tactiles"></div></div>
+  <div id="touchLayoutPreview"><span class="layoutStart" aria-hidden="true">START</span><div class="layoutStick" aria-hidden="true"><i></i><small>Déplacement</small></div><div id="touchLayoutButtons" aria-label="Emplacements tactiles"></div></div>
   <button id="touchLayoutReset" type="button">↺ Par défaut</button>
  </div>
  <h2>Manette</h2>

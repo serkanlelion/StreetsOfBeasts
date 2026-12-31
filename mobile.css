@@ -113,8 +113,8 @@ html.portrait-blocked #rotate{touch-action:pan-y;overscroll-behavior-y:auto}
 .phone #touchLayoutEditor button.touchPreview{min-height:0}
 
 /* A fixed system Start button, independent from the five assignable actions. */
-#touchDeck #pauseTouch{left:calc(var(--u)*.43);bottom:calc(var(--u)*2.65);width:calc(var(--u)*1.95);height:calc(var(--u)*.72);border-radius:8px;display:flex;justify-content:center;align-items:center;color:#fff4db;background:#181432db;font:900 clamp(9px,calc(var(--u)*.18),13px)/1 system-ui;white-space:nowrap;letter-spacing:-.02em}
-.layoutStick em{position:absolute;top:-21px;color:#d9f9ee;font:800 9px system-ui;white-space:nowrap;border:1px solid #6c6290;border-radius:4px;padding:3px 4px;background:#1a1539}
+#touchDeck #pauseTouch{left:50%;top:calc(var(--u)*.12);transform:translateX(-50%);width:calc(var(--u)*1.5);height:calc(var(--u)*.68);border-radius:8px;display:flex;justify-content:center;align-items:center;color:#fff4db;background:#181432e8;font:900 clamp(12px,calc(var(--u)*.24),16px)/1 system-ui;white-space:nowrap;letter-spacing:.025em}
+#touchLayoutPreview{position:relative;padding-top:26px}.layoutStart{position:absolute;top:0;left:50%;transform:translateX(-50%);color:#d9f9ee;font:900 11px system-ui;white-space:nowrap;border:1px solid #6c6290;border-radius:4px;padding:4px 14px;background:#1a1539}
 
 /* Phone pairing needs logical screen dimensions, not the physical portrait
    viewport when the game is rendered sideways. Keep the dialog scrollable. */
