@@ -74,17 +74,19 @@ function drawScores(g){
 function drawArcadeHUD(g){
  if(!['play','fall','lose'].includes(g.mode))return;
  if(g.joinPick!==null){
+  ctx.save();if(!touchDeck.hidden)ctx.translate(0,94);
   slab(435,19,390,130,'#100b29ef',13);
   label('J2  /  CHOISIS TON HÉROS',631,42,19,ice,'center');
   const p=roster[g.joinPick];sprite(p.skin,0,492,120,1,77/atlas[p.skin][0][5]);
   label('‹  '+p.name+'  ›',641,83,27,p.color,'center',3);
   label(keyboardSeat()===1?'FLÈCHES / ENTRÉE':'START / VALIDER',641,116,17,gold,'center');
- }else if(!g.partner&&g.mode==='play'){
+  ctx.restore();
+ }else if(!g.partner&&g.mode==='play'&&touchDeck.hidden){
   label('J2 : '+(keyboardSeat()===1?'ENTRÉE':'START')+' POUR REJOINDRE',630,47,19,ice,'center',4);
  }
  for(const [i,h] of g.team.entries()){
   const x=i?716:302;
   slab(x-64,i?104:138,128,24,'#100b29e8',5);label('CRÉDITS '+(h.credits??ARCADE_CREDITS),x,i?116:150,17,gold,'center');
-  if(!h.hp&&h.credits===0)label('ÉLIMINÉ',i?625:236,73,18,red,'center',4);
+  if(!h.hp&&h.credits===0)label('ÉLIMINÉ',i?(touchDeck.hidden?625:475):236,73,18,red,'center',4);
  }
 }

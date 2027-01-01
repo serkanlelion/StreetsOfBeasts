@@ -170,7 +170,7 @@ function syncMenu(g,pad){
    ['Prendre / Lancer',pad?padLabel('use'):keyName('KeyL')],[local.profile.style.name,pad?padLabel('ultimate'):keyName('KeyI')],
    ['Pause',pad?padLabel('pause'):keyName('KeyP')+' / Échap'],...pad?[]:[['Son / Plein écran','M / F']]
   ])block(help,'').innerHTML=name+'<kbd>'+value+'</kbd>';
-  block(help,'','p').textContent=['Maintiens la frappe à distance pour charger le crochet.','Après un rebond, frappe à nouveau pour enchaîner.','Saisis deux fois pour faire tournoyer un adversaire.'][online.guest?g.p2:g.pick];
+  block(help,'','p').textContent=['Maintiens la frappe à distance pour charger le crochet.','Après un coup réussi, saute puis frappe. Frappe encore au rebond.','Après une claque, saisis ton adversaire. Saisis encore pour le faire tournoyer.'][online.guest?g.p2:g.pick];
   if(!online.guest&&(!g.pick||g.duo&&!g.p2))add(help,'variant',(pad?padLabel('duo'):'O')+'  •  Coup arrière  /  '+(g.backfist?'Revers':'Coude'),()=>action('KeyO'));
  }else if(['win','lose','ending'].includes(g.mode)){
   if(g.mode==='ending'){add(nav,'home',eligibleScore(g)?'Classement >':'Menu principal',()=>eligibleScore(g)?openScores(true):homeScreen(),'menu');if(pad)focusPad(byId('home'));return}

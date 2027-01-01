@@ -34,7 +34,7 @@ function combatPose(f){
    const [start,end]=f.profile.style.blows[f.step];
    if(a<start)return p===0?[4,22,4][f.step]:p===1?[16,16,20,20][f.step]:f.step===1?20:16;
    if(a>end*.81)return p===1?16:0;
-   return cel([[0,1,3],[1,2,3,5],[1,2,3]][p][f.step]);
+   return cel([[0,2,3],[1,2,3,5],[1,2,3]][p][f.step]);
   }
   case 'back':{
    const [start,end]=f.profile.style.back;
@@ -46,7 +46,7 @@ function combatPose(f){
   case 'dodge':if(p===1)return cel([8,12,9,11,12,8][Math.min(5,Math.floor(a*24))]);return 8;
   case 'grab':return f.pair?30:13;
   case 'wrestle':{
-   if(f.tech==='body')return a<.07||a>.175&&a<.24?13:17;
+   if(f.tech==='body')return a<.07||a>.175&&a<.24?13:a<.175?16:18;
    if(f.tech==='scissor')return cel(a<.12?8:a<.27?14:a<.415?13:12);
    if(f.tech==='clash')return a<.3?30:31;
    if(f.tech==='swing')return cel([14,4,14,15][Math.floor(a*8/.94)%4]);
@@ -84,10 +84,19 @@ function furyMeter(g,pad){
   slab(x,117,8,13,paper,5);
  }
  label(full?'★':Math.floor(v*100)+'%',347,125,14,full?c:paper,'center');
- if(h.mode==='fury'){
-  ctx.save();ctx.translate(640,52-Math.pow(Math.max(0,1-h.age*8),3)*152);ctx.rotate(-.048);
-  slab(-187,-26,366,60,ink,20);slab(-184,-22,361,48,c,18);
-  label(s.name,4,3,23,ink,'center');ctx.restore();
+ const announce=(hero,x,y)=>{
+  const style=hero.profile.style;
+  ctx.save();ctx.translate(x,y);ctx.rotate(-.048);
+  slab(-187,-26,366,60,ink,20);slab(-184,-22,361,48,style.color,18);
+  label(style.name,4,3,23,ink,'center');ctx.restore();
+ };
+ if(!g.partner&&touchDeck.hidden){
+  if(h.mode==='fury')announce(h,640,52-Math.pow(Math.max(0,1-h.age*8),3)*152);
+ }else{
+  const a=h.mode==='fury',b=g.partner?.hero.mode==='fury';
+  const x=hero=>clamp(hero.x-g.cam,209,W-209);
+  if(a)announce(h,x(h),221);
+  if(b)announce(g.partner.hero,x(g.partner.hero),a&&Math.abs(x(h)-x(g.partner.hero))<395?291:221);
  }
 }
 function energy(g,front){

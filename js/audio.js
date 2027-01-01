@@ -103,7 +103,7 @@ const sound = {
   if(this.impacts[name]){
    const s=c.createBufferSource(),gain=c.createGain();
    s.buffer=this.impacts[name];s.playbackRate.value=.965+Math.random()*.07;
-   gain.gain.value=({hit:1.24,cross:1.38,heavy:1.55,ouch:1.21,crash:1.46,bodyFall:1.18,bodyHeavy:1.42})[name];
+   gain.gain.value=({hit:1.24,cross:1.38,kick:1.16,heel:1.43,palm:1.46,heavy:1.55,ouch:1.21,crash:1.46,bodyFall:1.18,bodyHeavy:1.42})[name];
    s.connect(gain);gain.connect(this.bus);s.start(this.cueTime??c.currentTime);
    return;
   }

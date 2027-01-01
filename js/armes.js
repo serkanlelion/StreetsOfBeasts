@@ -115,7 +115,7 @@ function armedCel(f,x,y,k,sy){
     ctx.translate(-7,0);sprite(f.profile.skin,0,0,0);
     carried(f,0,0,1,1);
    }else draw(1,knife?-.4:-2.57+a/hit*.68);
-  }else if(a<hit+.094)draw(2,knife?-.04:.13);
+  }else if(a<hit+.094)draw(2,knife?-.04:.13,!!f.weapon||!throwing&&(knife||a<hit+.035));
   else if(!knife&&a<.32)draw(3,-.05);
   else{
    sprite(f.profile.skin,0,0,0);

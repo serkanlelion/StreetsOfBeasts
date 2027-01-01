@@ -28,7 +28,10 @@ function soaring(f,x,y,k){
  }else{
   const col=(swing?0:2)+(follow?1:0);
   const [gx,gy]=celAt('voltige',aerial[f.profile.skin][col]);
-  if(!swing&&f.weapon)drawGrip(id,gx,gy,follow?(id==='glass'?.64:.23):id==='knife'?-.48:-2.2+Math.min(.5,f.age*1.6),1,f.profile.skin);
+  // Le dernier coup consomme l'objet côté moteur dès le contact. Conserver
+  // le dessin à l'impact, mais jamais un double de l'objet lancé.
+  const contact=follow&&!f.airThrow&&d<(id==='glass'?.035:.09);
+  if(!swing&&(f.weapon||contact))drawGrip(id,gx,gy,follow?(id==='glass'?.64:.23):id==='knife'?-.48:-2.2+Math.min(.5,f.age*1.6),1,f.profile.skin);
  }
  ctx.restore();return true;
 }
@@ -71,7 +74,7 @@ function enemyCel(f,x,y,k,sy,i){
    if(ready)ctx.translate(-9,0);
    const frame=release?5:walk||i===7?i:0;
    sprite(f.kind,frame,0,0);
-   if(f.weapon){
+   if(f.weapon||release&&d<(id==='glass'?.035:.09)){
     const [gx,gy]=fists[f.kind][release?5:walk?-i:i===7?6:0];
     const angle=release?(id==='knife'?-.03:d*3):id==='knife'?(ready?-.9:-.2):id==='bat'?-1.05:-.78;
     drawGrip(id,gx,-gy,angle+(walk?.08*Math.sin(f.walk*12.566):0));

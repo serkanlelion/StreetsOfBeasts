@@ -170,9 +170,11 @@ class Game extends District{
   this.lock=.4;sound.play('bell');
   if(this.enemies.some(isBoss))sound.play(this.zones[this.stage].scout?'beast5':this.chapter===1?'titanEntry':this.chapter===2?'bakoEntry':'beast'+(this.chapter-1));
  }
- burst(x,y,dir,heavy,color,size=1){
+ burst(x,y,dir,heavy,color,size=1,ticks=heavy?10:6){
   this.fx.push({x,y,dir,age:0,heavy,color,size,life:size<.51?.115:heavy?.285:.19});
-  this.shake=heavy?10:4; this.freeze=heavy?.082:.045;
+  // Deux coups sur le même pas de simulation gardent l'impact le plus marqué.
+  this.shake=Math.max(this.shake,heavy?10:4);
+  this.freeze=Math.max(this.freeze,(ticks-.01)/120);
  }
  breakGlass(x,y,ground,dir=1){
   this.fx.push({kind:'glass',x,y,ground,dir:dir||1,age:0,life:.68});sound.play('glass');
@@ -206,6 +208,13 @@ class Game extends District{
    act(h,'idle');
   }
   if(this.armed(input)||!h.weapon&&this.technique(dt,input)||this.special(dt,input))return;
+  if(h.mode==='attack'&&h.fired&&h.hit&&h.step<h.profile.style.blows.length-1&&h.age>h.profile.style.blows[h.step][0]+.052){
+   // Kiya peut décoller après un coup placé. Tamo prolonge sa claque par une saisie.
+   if(this.pick===1&&this.jump||this.pick===2&&this.use&&this.target()?.kind){
+    act(h,'idle');this.buffer=this.rear=h.delay=h.link=0;
+    if(this.special(dt,input))return;
+   }
+  }
   if(this.evade&&!h.cool&&(h.mode!=='attack'||h.age>h.profile.style.blows[h.step][0]+.055)){
    this.perfectDodge();this.evade=0;h.dx=x||y?x/n:h.face;h.dy=y/n;h.grace=Math.max(h.grace,.34);
    h.cool=h.profile.cool;h.delay=0;act(h,'dodge');sound.play('dash');return;
@@ -271,8 +280,13 @@ class Game extends District{
    case 'thrown':this.flight(f,dt);return;
    case 'ko':return;
    case 'hurt':
-    if(f.age>=f.stun){act(f,'idle');f.delay=.16}return;
+    if(f.age>=f.stun){act(f,'idle');f.down=f.dazed=false;f.delay=.16}return;
    case 'rest':
+    // La renarde ramène la lanière en reculant. Fenêtre de riposte inchangée.
+    if(f.kind==='fox'){
+     f.retreat=f.age>.19&&f.age<.49&&ax<190&&dx*f.face>0&&f.x>this.cam+73&&f.x<this.cam+W-73;
+     if(f.retreat){const step=dt*145;f.x-=f.face*step;f.walk=(f.walk+1-step/222)%1}
+    }
     if(f.age>=f.rest){f.picking=false;act(f,'idle');f.delay=.12}return;
    case 'warn':
     if(f.age>=.94){act(f,'rush');sound.play('titanRush');f.connected=false;sound.play('dash')}return;
@@ -316,7 +330,9 @@ class Game extends District{
    this.lock=quick?.56:.7;f.turn++;return;
   }
   // Les hyènes contournent par le haut ou le bas puis bondissent en ligne droite.
-  const orbit=quick&&ax>295?(f.id%2?66:-66):0;
+  const flank=f.kind==='black'&&!f.weapon&&ax>185&&ax<490&&this.enemies.some(o=>
+   o!==f&&o.hp&&!o.offscreen&&o.mode!=='held'&&(o.x-h.x)*dx<0&&Math.abs(o.x-h.x)<195);
+  const orbit=flank?(h.y<560?72:-72):quick&&ax>295?(f.id%2?66:-66):0;
   const target=clamp(h.y+orbit,TOP,BOTTOM);
   const dirX=ax>reach-17?f.face:ax<(boss?100:67)?-f.face:0;
   const dirY=Math.abs(target-f.y)>9?sign(target-f.y):0;

@@ -16,7 +16,7 @@ class Actions {
  // projectiles passent tous par la même attribution des dégâts et du score.
  strike(f,dmg,dir,big){
   if(!f.hp||f.offscreen||f.mode==='leap')return;
-  f.arrival=null;f.down=false;f.dazed=false;
+  f.arrival=null;f.down=false;f.dazed=false;f.retreat=false;
   const boss=isBoss(f),armored=boss&&['warn','rush','wind','strike','signal','dash'].includes(f.mode);
   const potential=armored?Math.ceil(dmg*.48):dmg,actual=Math.min(f.hp,potential);
   f.hp=Math.max(0,f.hp-actual);f.flash=.095;

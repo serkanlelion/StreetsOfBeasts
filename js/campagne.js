@@ -34,8 +34,12 @@ const releaseGrip={lion:[122,118],panther:[116,128],hippo:[139,131]};
   const tip=x+74*k*Math.cos(angle),tipZ=z-74*k*Math.sin(angle);
   return {x,z,tip,tipZ,zMin:Math.min(z,tipZ)-24*k,zMax:Math.max(z,tipZ)+24*k};
  }
+ function floorPose(f){
+  return f.down&&f.mode==='hurt'?clamp(Math.min(f.age*4,(f.stun-f.age)*4),0,1):0;
+ }
  function knifeTargetSize(f){
-  const height=f.down?65:types[f.kind].height||({croc:203,hyena:184,rhino:277,gorilla:277})[f.kind]||210;
+  const upright=types[f.kind].height||({croc:203,hyena:184,rhino:277,gorilla:277})[f.kind]||210;
+  const height=upright-(upright-65)*floorPose(f);
   return {radius:(types[f.kind].boss?36:24)*(1+(f.y-550)*.00057),bottom:(f.z||0)+8,top:(f.z||0)+height*(1+(f.y-550)*.00057)};
  }
  function handAtRelease(h){

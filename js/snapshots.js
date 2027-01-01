@@ -13,7 +13,8 @@ const duoWire=(()=>{
   if(!Array.isArray(a)||a.length!==keys.length||!a.every(valid))throw Error('Champs invalides');
   const o={};keys.forEach((k,i)=>{if(a[i]!=null)o[k]=a[i]});return o;
  }
- const person=f=>[pack(f,actor),f.path?pack(f.path,path):null];
+ // La marche de retrait est une pose de marche sur le réseau. L'hôte conserve le délai de riposte.
+ const person=f=>[pack(f.retreat&&f.mode==='rest'?{...f,mode:'walk'}:f,actor),f.path?pack(f.path,path):null];
  const body=([a,p])=>{
   const f=unpack(a.length===actor.length-2?[...a,3,0]:a,actor);
   if(!Object.hasOwn(types,f.kind)||!Number.isFinite(f.x)||!Number.isFinite(f.y)||typeof f.mode!=='string')throw Error('Acteur');
@@ -57,7 +58,8 @@ const duoWire=(()=>{
   function actorAt(f,old){
    if(!smooth||!old||old.kind!==f.kind||Math.abs(old.x-f.x)>145)return f;
    const o={...f};
-   for(const k of ['x','y','z','clock','walk','age'])if((k!=='age'||old.mode===f.mode)&&Math.abs(f[k]-old[k])<(k==='walk'?1:150))o[k]=mix(old[k],f[k]);
+   const samePose=old.mode===f.mode&&old.step===f.step&&old.fired===f.fired&&old.age<=f.age;
+   for(const k of ['x','y','z','clock','walk','age'])if((k!=='age'||samePose)&&Math.abs(f[k]-old[k])<(k==='walk'?1:150))o[k]=mix(old[k],f[k]);
    return o;
   }
   Object.assign(game,b);

@@ -1,4 +1,20 @@
 'use strict';
+// Distance et hauteur de l'extrémité du geste au contact, inclinaison sur l'appui.
+// Les mêmes mesures servent à la portée, à l'animation et à la gerbe d'impact.
+const blowMarks=[
+ [[110,119,0],[114,133,.075],[98,185,.115]],
+ [[108,32,0],[82,103,.14],[117,162,.112],[139,112,0]],
+ [[130,131,0],[133,136,0],[148,127,0]]
+];
+const backMarks=[[97,127],[144,106],[116,87]];
+function strikeLane(f){
+ const tool=f.mode==='strike'?f.tool:f.weapon;
+ if(f.kind==='hyena'&&!tool){
+  const left=f.mode==='strike'?Math.max(0,.18-f.age):.18;
+  return 103+left*668;
+ }
+ return (gear[tool]?.reach||types[f.kind].reach)+16;
+}
 // Mécaniques communes, puis techniques propres à chaque combattant.
 // Les durées sont exprimées en secondes du moteur, hors arrêts sur impact.
 class Combat extends Actions {
@@ -11,12 +27,14 @@ class Combat extends Actions {
  perfectDodge(){
   const h=this.hero;
   const lucky=this.enemies.some(f=>{
-   if(!f.hp||f.offscreen||Math.abs(h.y-f.y)>40)return false;
+   if(!f.hp||f.offscreen||Math.abs(h.y-f.y)>=(isBoss(f)?50:37))return false;
    const d=(h.x-f.x)*f.face,t=types[f.kind];
    if(d<0)return false;
    if(f.mode==='rush')return !f.connected&&d<255;
-   return f.mode==='wind'&&t.wait-f.age<=.155&&d<t.reach+16||
-    f.mode==='strike'&&!f.connected&&f.age<.12&&d<t.reach+16;
+   if(d>=strikeLane(f))return false;
+   const contact=contactTime(f);
+   return f.mode==='wind'&&t.wait-f.age+contact<=.155||
+    f.mode==='strike'&&!f.connected&&f.age<=contact;
   });
   if(lucky){this.gain(15);this.notice='ESQUIVE PARFAITE';this.noticeTime=.65;sound.play('perfect')}
  }
@@ -91,13 +109,13 @@ class Combat extends Actions {
      if(f.hp){act(f,'hurt');f.stun=1.15;f.down=true}
     }
    }
-   this.burst(f.x,f.y-(i===2?43:91)-(f.z||0),d,last,s.color,i===1&&!last?.44:.64);
+   this.burst(f.x,f.y-(i===2?43:91)-(f.z||0),d,last,s.color,i===1&&!last?.44:.64,last?6:2);
   }
   if(last){
-   this.freeze=[.085,.057,.105][i];this.shake=[13,9,20][i];
+   this.freeze=Math.max(this.freeze,[.085,.057,.105][i]);this.shake=Math.max(this.shake,[13,9,20][i]);
    sound.play(['roar','heavy','quake'][i]);
   }else{
-   if(hit)this.freeze=.016;
+   if(hit)this.freeze=Math.max(this.freeze,.016);
    sound.play(hit?'spinHit':'spin');
   }
  }
@@ -139,6 +157,12 @@ class Combat extends Actions {
  }
  connect(dir,damage,reach,big,height,back=false,blade=null){
   const h=this.hero;
+  const mark=back?(h.backfist?[146,149]:backMarks[this.pick]):
+   h.mode==='attack'?blowMarks[this.pick][h.step]:null;
+  const k=1+(h.y-550)*.00057;
+  const extension=mark?mark[0]*k:reach;
+  if(mark)height=mark[1]*k;
+  const armed=h.mode==='swing'||h.mode==='jump'&&h.airTool;
   this.smash(dir,reach);
   if(big)sound.voice?.(h,'effort');
   let hit=false;
@@ -149,13 +173,22 @@ class Combat extends Actions {
    if(blade){
     const target=knifeTargetSize(f);
     if(dx>blade.tip+target.radius||blade.zMax<target.bottom||blade.zMin>target.top)continue;
-   }else if(dx>reach+(boss?37:0))continue;
+   }else{
+    const radius=(boss?88:f.kind==='brown'?65:53)*(1+(f.y-550)*.00057);
+    if(dx>reach+(boss?37:0)||dx>extension+radius)continue;
+    // Un balayage ne touche pas une cible déjà propulsée au-dessus de la chaussure.
+    const bounds=knifeTargetSize(f);
+    if(height+27<bounds.bottom||height-27>bounds.top)continue;
+   }
    this.strike(f,damage,dir,big);hit=true;
    if(!back&&big&&!boss&&this.pick===0)this.launch(f,78,.47);
    if(back&&this.pick===2)f.vx=dir*1880;
-   this.burst(h.x+dir*clamp(dx-12,54,reach-17),h.y-height,dir,big||!f.hp,h.profile.style.color,back?.58:.83);
+   const tip=blade?blade.tip:extension;
+   const contact=clamp(dx-14,Math.min(60,tip),tip);
+   const ticks=big||!f.hp?(this.pick===2?11:9):[5,3,6][this.pick];
+   this.burst(h.x+dir*contact,h.y-height,dir,big||!f.hp,h.profile.style.color,back?.62:.83,ticks);
   }
-  if(hit)sound.play(this.pick===2?'slap':big?'heavy':h.step===0?'hit':'cross');
+  if(hit&&!armed)sound.play(this.pick===2?(big?'palm':'slap'):this.pick===1?(big?'heel':'kick'):big?'heavy':h.step===0?'hit':'cross');
   return hit;
  }
  boxing(dt,input){
@@ -165,9 +198,11 @@ class Combat extends Actions {
    if(h.age<=start)h.x+=h.face*push*dt*h.profile.rate/start;
    if(!h.fired&&h.age>=start){
     h.fired=true;
-    const heights=[[123,80,170],[43,94,159,123],[135,138,121]];
-    h.hit=this.connect(h.face,Math.round(dmg*h.profile.power),reach,h.step===blows.length-1,heights[this.pick][h.step]);
+    h.hit=this.connect(h.face,Math.round(dmg*h.profile.power),reach,h.step===blows.length-1,blowMarks[this.pick][h.step][1]);
    }
+   // Mémoriser une seule frappe pendant l'impact, même avec la récupération de Tamo.
+   if(h.fired&&h.hit&&h.step<blows.length-1&&this.buffer>0)
+    this.buffer=Math.max(this.buffer,(end-h.age)/h.profile.rate+.017);
    if(h.age<end)return true;
    if(this.pick===0&&punch&&!h.hit&&!this.evade&&!this.jump&&!this.use){
     h.charged=false;h.delay=0;act(h,'charge');sound.play('grab');return true;
