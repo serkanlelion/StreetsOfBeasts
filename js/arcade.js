@@ -66,7 +66,7 @@ function drawScores(g){
  if(scoreEntry){label('TON SCORE : '+scoreEntry.score+'  /  ENTRE TES INITIALES',640,495,28,gold,'center',4);label('↑ ↓  LETTRE     ·     ← →  POSITION     ·     OK  VALIDER',640,553,21,ice,'center')}
  else{
   label(scoreScope==='worldArchive'?'Archives mondiales / anciens barèmes'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):scoreScope==='world'?'Classement mondial • scores vérifiés par rejeu'+(rankPageCount()>1?'  /  PAGE '+(scorePage+1)+'-'+rankPageCount():''):scoreScope==='archive'?'Anciens records locaux / ancien barème':'Classement local sur cet appareil',640,151,16,paper,'center');
-  if(rankConfirm){label('Publier les initiales et le replay des commandes pour vérification ?',640,505,20,gold,'center');label('Replay consultable pour vérification, nettoyage prévu après 48 h. Aucun nom de compte.',640,535,16,paper,'center')}
+  if(rankConfirm){label('Publier les initiales et le journal des commandes pour vérification ?',640,505,20,gold,'center');label('Le contrôle automatique rejoue ces commandes; il n’y a pas de lecteur vidéo.',640,535,15,paper,'center');label('Le journal est supprimé de la file après 48 h.',640,558,15,paper,'center')}
   else if(rankStatus)label(rankStatus,640,559,17,gold,'center');
   if(scoreScope==='world'&&!rankConfirm&&!rankStatus&&!rankOffer)label('Partie classée : départ niveau 1. F5 autorisé sur la même version.',640,559,17,paper,'center');
  }
