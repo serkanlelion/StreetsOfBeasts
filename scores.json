@@ -1,17 +1,38 @@
 {
   "schema": 1,
-  "solo": [],
+  "solo": [
+    {
+      "score": 241928,
+      "mode": "solo",
+      "heroes": "KIYA",
+      "stage": 8,
+      "completed": true,
+      "ticks": 139486,
+      "scoring": 3,
+      "proofHash": "b59536983f6ce0b84882d222b4cbced1900e0b9531beb9312d6128840ee6c599",
+      "initials": "SER",
+      "owner": "27f1c46abcf03b37eb95",
+      "at": 1798829173793,
+      "version": "cdb3762c1fce524f"
+    }
+  ],
   "duo": [],
   "recent": [
     {
       "ticket": "5SFB52BPS8SY7K4HW4RU",
       "accepted": false,
       "reason": "Ancien barème : score archivé, fais une nouvelle partie"
+    },
+    {
+      "ticket": "85CA6KE7USY4MR6APQT8",
+      "accepted": true,
+      "reason": "",
+      "score": 241928
     }
   ],
-  "cursor": 1798733221911,
+  "cursor": 1798829173793,
   "seenAt": [
-    "5SFB52BPS8SY7K4HW4RU"
+    "85CA6KE7USY4MR6APQT8"
   ],
   "legacy": {
     "solo": [],
